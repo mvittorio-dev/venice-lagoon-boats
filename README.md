@@ -12,7 +12,9 @@ This repository does three things:
 - adds an **improved detector**, the default, which finds boats against the local water instead of fixed colour limits and tells moving from standing boats with a classifier trained on a labelled reference set. On that set about 5 of 6 of its detections are boats, against 1 in 3 for the paper's rule without the paper's annotations and network, and it labels every boat where the paper's rule leaves a third unclassified ([docs/accuracy.md](docs/accuracy.md));
 - runs both on the 22 dates of the paper and adds what the paper discussed but did not process: **the same days seen by Sentinel-1 radar**.
 
-![Venice and the Lido inlet on Sunday 28 July 2024: Sentinel-2 at 10:08 UTC with moving and standing boats, Sentinel-1 at 17:07 UTC with one bright target](docs/figures/s1_vs_s2.png)
+![Venice and the Lido inlet on Sunday 28 July 2024: Sentinel-2 at 10:08 UTC with moving and standing boats, Sentinel-1 at 17:07 UTC with one bright target; the open sea beyond the Lido is dimmed](docs/figures/s1_vs_s2.png)
+
+The study area is the lagoon, as in the paper: boats on the open sea beyond the Lido (dimmed above) are not searched for or counted.
 
 ## What is here
 

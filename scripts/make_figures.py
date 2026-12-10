@@ -4,7 +4,8 @@
 
 per_date.png   Sentinel-2 boats (moving, standing; unclassified with the paper's method) and Sentinel-1 bright targets per date
 indices.png    WTI and WRI for summer and winter (the counterpart of Figure 4 of the paper)
-s1_vs_s2.png   the same 6 km of lagoon on one day, Sentinel-2 at ~10:10 UTC and Sentinel-1 hours later
+s1_vs_s2.png   Venice and the Lido inlet on one day, Sentinel-2 at ~10:10 UTC and Sentinel-1 hours later;
+               the area outside the lagoon (not searched) is dimmed
 """
 import argparse
 from pathlib import Path
@@ -15,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from lagoonboats import download, s1
+from lagoonboats import download, preprocess, s1
 
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize": 7,
                      "ytick.labelsize": 7, "legend.fontsize": 8, "legend.frameon": False,
@@ -87,8 +88,14 @@ def s1_vs_s2(res: Path, scenes: Path, out: Path, date="2024-07-28", centre=(12.3
     col, row = ~a["transform"] * (x, y)
     r, c = int(row) - size // 2, int(col) - size // 2
     sl = (slice(r, r + size), slice(c, c + size))
-    rgb = np.clip(np.nan_to_num(np.dstack([a["B04"][sl], a["B03"][sl], a["B02"][sl]])) / 0.15, 0, 1)
-    vv = np.clip((s1.to_db(b["VV"][sl]) + 25) / 25, 0, 1)
+    from rasterio.transform import Affine
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    study = preprocess.lagoon_area(a["transform"] * Affine.translation(c, r), (size, size))   # the lagoon polygon
+    dim = lambda img: np.where(study[..., None] if img.ndim == 3 else study, img, 0.35 * img + 0.65 * 0.55)
+    rgb = dim(np.clip(np.nan_to_num(np.dstack([a["B04"][sl], a["B03"][sl], a["B02"][sl]])) / 0.15, 0, 1))
+    vv = dim(np.clip((s1.to_db(b["VV"][sl]) + 25) / 25, 0, 1))
+    outside = [Patch(facecolor="#bdbdbd", edgecolor="white", linestyle="--", label="outside the study area (open sea, land beyond the lagoon)")]
     d2 = pd.read_csv(res / "detections" / f"S2_{tag}.csv")
     d1p = res / "detections" / f"S1_{tag}.csv"
     d1 = pd.read_csv(d1p) if d1p.exists() else pd.DataFrame(columns=["row", "col", "fixed"])
@@ -101,13 +108,15 @@ def s1_vs_s2(res: Path, scenes: Path, out: Path, date="2024-07-28", centre=(12.3
         axes[0].scatter(e.col - c, e.row - r, s=16, facecolors="none", edgecolors=COL[k], lw=0.8, label=f"{k} ({len(e)})")
     axes[0].set_title(f"Sentinel-2, {a.get('time_utc', '')[11:16]} UTC")
     axes[0].legend(loc="upper left", bbox_to_anchor=(0, -0.01), ncols=2)
-    axes[1].imshow(vv, cmap="gray")
+    axes[1].imshow(vv, cmap="gray", vmin=0, vmax=1)
     e = d1[~d1.fixed.astype(bool)] if len(d1) else d1
     axes[1].scatter(e.col - c, e.row - r, s=16, facecolors="none", edgecolors="#ffcc00", lw=1.2, label=f"bright targets ({len(e)})")
     axes[1].set_title(f"Sentinel-1 VV, {b.get('time_utc', '')[11:16]} UTC")
     axes[1].legend(loc="upper left", bbox_to_anchor=(0, -0.01))
     for ax in axes:
+        ax.contour(study.astype(float), levels=[0.5], colors="white", linewidths=0.8, linestyles="--")
         ax.set_axis_off()
+    fig.legend(handles=outside, loc="lower center", bbox_to_anchor=(0.5, 0.0), frameon=False)
     fig.suptitle(f"Venice and the Lido inlet, {date} (6 km across)", x=0.01, ha="left", fontsize=9)
     fig.savefig(out / "s1_vs_s2.png")
     plt.close(fig)
