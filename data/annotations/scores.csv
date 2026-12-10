@@ -1,0 +1,10 @@
+date,method,annotated_boats,found,recall,detections_in_annotated_box
+2024-07-28,improved (not trained on this area),85,59,0.6941176470588235,269
+2024-07-28,"paper rule, limits from the annotations of the other dates",85,49,0.5764705882352941,397
+2024-07-28,"paper rule, generic limits",85,53,0.6235294117647059,414
+2024-09-14,improved (not trained on this area),39,30,0.7692307692307693,53
+2024-09-14,"paper rule, limits from the annotations of the other dates",39,5,0.1282051282051282,9
+2024-09-14,"paper rule, generic limits",39,5,0.1282051282051282,9
+2024-09-21,improved (not trained on this area),74,71,0.9594594594594594,268
+2024-09-21,"paper rule, limits from the annotations of the other dates",74,72,0.972972972972973,501
+2024-09-21,"paper rule, generic limits",74,71,0.9594594594594594,448
