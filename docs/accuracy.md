@@ -97,6 +97,8 @@ For the paper, the authors outlined boats by hand on three dates: 28 July, 14 Se
   - a tight raft of about a dozen boats in the southern lagoon near Poveglia, where packed hulls merge into one bright patch;
   - boats moored in the Punta Sabbioni marina and at the end of the Lido breakwater. This repository treats boats at permanent berths as fixed objects; the authors counted them as boats;
   - five boats on pixels the water mask leaves out.
+- **Most misses happen before classification.** Of the 85 boats outlined on 28 July, 18 never become candidates (too faint, or merged with a neighbour); the classifier accepts nearly all that do. Lowering the candidate threshold could not be checked for false alarms with the labels available, so it stays at 4.
+- **The outlines are kept out of training.** Adding the outlined boats to the boat/not training data raised recall on the reference set (0.90 to 0.97, F1 0.86 to 0.88) but not on the outlines themselves (81%), and over the full scenes it accepted many more faint spots next to land and in haze (14 September 2024: 1,438 detections instead of 139). The outlines can only add boats, not non-boats, since they are not a census, so they shift the model towards accepting borderline spots. Kept out of training, they remain an independent check that the model has never seen.
 - **Limits learned from the outlines** do not beat generic ones on these dates. The paper's U-Net, trained on the same outlines, is the step that should lift the paper rule; its weights are not part of this repository.
 
 ## Limits of this assessment

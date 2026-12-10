@@ -121,7 +121,7 @@ The index maps are scaled 0-1 within each map, as in the paper, so they show whe
 python scripts/train_unet.py --patches annotations/ --out unet.pt   # also writes limits.json for step 3
 ```
 
-The split is 70/15/15 and the last 15% is scored once, after training.
+The split is 70/15/15 and the last 15% is scored once, after training. The authors' outlines in `data/annotations/` (28 July, 14 and 21 September 2024) are the paper's training data and can be rasterised into these masks; the ImageNet encoder weights are downloaded on first use.
 
 ## Memory
 
