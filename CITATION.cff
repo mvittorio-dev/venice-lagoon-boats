@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article below."
+title: "venice-lagoon-boats: small-boat detection in the Venice lagoon from Sentinel-2, with a Sentinel-1 comparison"
+type: software
+license: MIT
+authors:
+  - family-names: Kanan
+    given-names: Akbar Hossain
+  - family-names: Vittorio
+    given-names: Michele
+  - family-names: Giupponi
+    given-names: Carlo
+preferred-citation:
+  type: article
+  title: "A Deep Learning Approach for Boat Detection in the Venice Lagoon"
+  authors:
+    - family-names: Kanan
+      given-names: Akbar Hossain
+    - family-names: Vittorio
+      given-names: Michele
+    - family-names: Giupponi
+      given-names: Carlo
+  journal: "Remote Sensing"
+  volume: 18
+  issue: 3
+  start: 421
+  year: 2026
+  doi: "10.3390/rs18030421"
