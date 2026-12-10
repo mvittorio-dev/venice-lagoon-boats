@@ -35,7 +35,7 @@ from the published text (`method="paper"`), and adds an improved detector that i
    | stretched 0-1 | 1,503 | 5 | 281 |
    | reflectance | 458 | 508 | 823 |
 
-   With stretched units, real hulls are 0.3-0.6 brighter than the water, so the standing rule (Delta <= 0.12) almost never passes, which contradicts the large numbers of standing boats in the paper's results. **Default: reflectance** (`WakeParams.intensity_units`). The authors' input files are reflectance x 10,000, so either reading was possible. The original wake-step code has not been found; the reflectance reading is kept because it is the only one consistent with the many standing boats the paper reports.
+   With stretched units, real hulls are 0.3-0.6 brighter than the water, so the standing rule (Delta <= 0.12) almost never passes, which contradicts the large numbers of standing boats in the paper's results. **Default: reflectance** (`WakeParams.intensity_units`). The authors' input files are reflectance x 10,000, and the authors' processing scripts convert them to reflectance (DN / 10,000, clipped to 0-1). The reflectance reading is used here; it is also the one consistent with the many standing boats the paper reports.
 
 2. **Long-wake rule (3.5.4).** A boat is moving if a confirmed wake is at least 3 px long, "or L* >= 6 px regardless of secondary conditions"; the explanation that follows gives 5 px (about 50 m). **Default: 6 px** (`long_wake_px`), the value in the rule.
 
