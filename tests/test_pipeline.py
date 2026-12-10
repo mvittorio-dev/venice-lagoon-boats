@@ -223,3 +223,15 @@ def test_demo_runs():
     import runpy
     from pathlib import Path
     runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "demo.py"), run_name="__main__")
+
+
+def test_s1_enl_estimate_is_not_biased_by_vessels():
+    """Bright vessels raise the background of the pixels around them; the estimate leaves those out."""
+    from lagoonboats import s1
+    rng = np.random.default_rng(3)
+    for true in (2.0, 7.0):
+        I = rng.gamma(true, 0.01 / true, (300, 300))
+        for r, c in rng.integers(20, 280, (40, 2)):
+            I[r:r + 3, c:c + 2] = 2.0                     # 40 vessels, 200x brighter than the water
+        L = s1.estimate_enl(I, np.ones(I.shape, bool))
+        assert abs(L - true) / true < 0.1

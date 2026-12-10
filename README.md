@@ -125,7 +125,7 @@ The split is 70/15/15 and the last 15% is scored once, after training.
 
 ## Memory
 
-A full run over the lagoon for all 22 dates takes about 22 minutes and 2.5 GB of RAM; [docs/memory.md](docs/memory.md) gives the measured numbers and what to change on a smaller machine (process one date at a time, packed masks, tiles, smaller kriging neighbourhood, smaller U-Net batches).
+A full run over the lagoon for all 22 dates takes about 22 minutes and 2.6 GB of RAM; [docs/memory.md](docs/memory.md) gives the measured numbers and what to change on a smaller machine (process one date at a time, packed masks, tiles, smaller kriging neighbourhood, smaller U-Net batches).
 
 ## Data and licences
 

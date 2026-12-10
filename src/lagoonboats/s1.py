@@ -7,16 +7,14 @@ that directly on the same dates:
 - **Detection**: cell-averaging CFAR on VV backscatter over water. Clutter in multi-looked
   intensity is approximately Gamma-distributed with an equivalent number of looks (ENL); the
   threshold multiplier for a false-alarm probability ``pfa`` follows from it. The nominal ENL of
-  IW GRDH is about 4.4, but over the lagoon's calm water, near the noise floor and after terrain
-  correction, the scenes measure about 1.3; using 4.4 sets the threshold far too low and yields
-  hundreds of false alarms per scene. ``enl="auto"`` (default) estimates it per scene from the
-  spread of log-intensity (var ln I = trigamma(L), Tison et al. 2004), which bright targets
-  hardly affect. The scenes give L of about 6-8 for the bulk of the clutter, but its tail is far
-  heavier than a Gamma law: on 11 June 2025, 7,330 water pixels exceed a threshold that Gamma
-  clutter would cross about 4 times (wind patches, channel edges, aquaculture). So CFAR output is
-  only a candidate list, and ``bright`` keeps targets at least ``min_ratio`` (20, i.e. 13 dB)
-  above their background with VV >= ``min_vv_db`` (-10 dB). These thresholds are our choice,
-  not a calibrated false-alarm rate.
+  IW GRDH is about 4.4; ``enl="auto"`` (default) measures it per scene from the spread of
+  ln(intensity / local background), leaving out the surroundings of bright targets
+  (``estimate_enl``). On the 15 dates the lagoon water measures L = 5.4-7.8. The tail of the
+  clutter is far heavier than a Gamma law, though: on every date 1,300-16,000 water pixels exceed
+  a threshold that Gamma clutter would cross 3-4 times (wind patches, channel edges, aquaculture).
+  So CFAR output is only a candidate list, and ``bright`` keeps targets at least ``min_ratio``
+  (20, i.e. 13 dB) above their background with VV >= ``min_vv_db`` (-10 dB). These thresholds are
+  our choice, not a calibrated false-alarm rate.
 - **Water**: from the radar image itself (``water_from_vv``). Sentinel-1 passes hours away from
   Sentinel-2, at another tide, and salt marshes and exposed mudflats inside the optical water
   mask are bright in radar; their edges would otherwise be "detected".
@@ -73,17 +71,37 @@ def water_from_vv(vv: np.ndarray, optical_water: np.ndarray | None = None, db_ma
 
 
 def estimate_enl(intensity: np.ndarray, water: np.ndarray, p: CfarParams = CfarParams()) -> float:
-    """ENL by the log-cumulant method: for Gamma clutter var(ln I) = trigamma(L). The spread of
-    ln(I / local background) is measured robustly (1.4826 x MAD) so bright targets do not bias it."""
+    """ENL of the water clutter, from the spread of ln(intensity / local background).
+
+    For Gamma clutter that spread depends on the ENL alone. It is measured as the median absolute
+    deviation and matched to the exact median absolute deviation of ln Gamma(L), so the few bright
+    targets do not bias it. Pixels whose background window reaches a strong target (a ratio that
+    even single-look clutter exceeds with probability 1e-6) are left out first: a bright vessel
+    raises their background mean and pushes their ratios down, which would bias the ENL low.
+    Returns ``p.enl`` when fewer than 1,000 pixels remain.
+    """
     from scipy.optimize import brentq
-    from scipy.special import polygamma
     _, ratio = ca_cfar(intensity, water, p, enl=p.enl)
-    x = ratio[water & (ratio > 0)]
+    big = 2 * p.background + 1
+    strong = ratio > cfar_multiplier(1e-6, 1.0)
+    near = ndimage.maximum_filter(strong, size=big) if strong.any() else strong   # square dilation, separable
+    x = ratio[water & ~near & (ratio > 0)]
     if x.size < 1000:
         return p.enl
     lx = np.log(x)
-    s = 1.4826 * np.median(np.abs(lx - np.median(lx)))
-    return float(brentq(lambda L: polygamma(1, L) - s * s, 0.05, 500))
+    mad = float(np.median(np.abs(lx - np.median(lx))))
+    lo, hi = _log_gamma_mad(500.0), _log_gamma_mad(0.05)
+    if not lo < mad < hi:
+        return 500.0 if mad <= lo else 0.05
+    return float(brentq(lambda L: _log_gamma_mad(L) - mad, 0.05, 500))
+
+
+def _log_gamma_mad(L: float) -> float:
+    """Median absolute deviation of ln G for G ~ Gamma(shape L); the scale does not matter."""
+    from scipy.optimize import brentq
+    g = stats.gamma(L)
+    med = np.log(g.median())
+    return brentq(lambda m: g.cdf(np.exp(med + m)) - g.cdf(np.exp(med - m)) - 0.5, 1e-9, 50)
 
 
 def detect(vv: np.ndarray, vh: np.ndarray | None, water: np.ndarray, p: CfarParams = CfarParams(),
