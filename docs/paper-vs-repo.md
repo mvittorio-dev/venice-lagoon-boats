@@ -21,13 +21,22 @@ The repository rebuilds the paper's method from the published text and keeps its
 | Wake analysis | 19 x 19 window, I = 0.6 G + 0.4 B, Gaussian 0.6/0.8, background ring with top 15% clipped, median and 1.4826 x MAD | `wake.py`, same | As published |
 | Boat core | T = max(80th percentile, Otsu), 1-px opening, brightest pixel = head, core area and contrast | Same; unopened core used if the opening removes it | As published + one fallback |
 | Wake scan | 36 rays, tau = max(0.03, 0.8 sigma), fading <= 25% rise, mean excess > 0.040, Spearman rho <= 0.2, uniqueness >= 1.3 | Same values; uniqueness compares directions more than 30 degrees apart | As published + one interpretation |
-| Intensity units | Bands stretched 1st-99th percentile, thresholds described as % brighter | Reflectance by default (`intensity_units`), stretched available | Interpreted |
+| Intensity units | Bands stretched 1st-99th percentile, thresholds described as % brighter | Reflectance by default (`intensity_units`), stretched available | Interpreted. The authors' input files are reflectance x 10,000 (int16), so the wake step read either reflectance (DN / 10,000) or the stretch; the files alone do not settle which |
 | Moving / standing rule | Moving if valid wake >= 3 px, or >= 6 px (also given as 5 px) regardless; standing if core <= 9 px, contrast <= 0.12, wake <= 2 px, excess <= 0.045 | Same; long-wake value 6 px by default, a parameter; third label "unclassified" | As published |
 | Sensitivity | Table 2: moving counts for thresholds of 2-5 px | `wake.sensitivity`, reproduces Table 2's arithmetic exactly (test) | As published |
 | Accuracy | Visual check of ~500 boats in 10 test patches | `unet.evaluate` on the held-out 15% (pixel precision, recall, F1, IoU); a labelled reference set of 185 boats in five areas, scored with `scripts/evaluate_reference.py` | Added |
 | Index maps | WRI (standing) and WTI (moving), Ordinary Kriging in ArcGIS Pro, 0-1 | Counts per 250 m cell divided by the number of clear observations, Ordinary Kriging (PyKrige), 0-1 | As published, with coverage correction added |
 | Counts | Figures 5 and 7 | `counts_by_season.csv`, `counts_summer_by_day_type.csv` | As published |
 | Sentinel-1 | Discussed (does not detect small wooden or fibreglass boats), not processed | CFAR on terrain-corrected VV over radar-derived water, clutter estimated per scene, fixed structures removed, compared date by date | Added |
+
+## The authors' input images
+
+One of the authors' original files (`openEO_2023-07-09Zsu.tif`, downloaded through openEO) was checked against the image this repository downloads for the same date:
+
+- **Extent:** 12.09-12.68 E, 45.15-45.61 N, the whole lagoon.
+- **Grid:** UTM zone 33N (EPSG:32633), 10 m; this repository uses zone 32N (EPSG:32632), so pixels are offset but the area is the same.
+- **Bands:** B04, B03, B02 only, int16, Level-2A reflectance x 10,000 with the processing-baseline offset applied (small negative values over dark water). No near-infrared and no scene classification, so the paper's pipeline had no NDWI water mask and no cloud mask; it relied on the land polygon.
+- **Values:** over lagoon water, the authors' values / 10,000 and this repository's reflectance agree pixel for pixel (median difference 0.0000 in all three bands). The same product is used.
 
 ## The improved detector (default)
 
@@ -45,9 +54,9 @@ Added after publication, so that users get the most accurate version of the soft
 
 These were found while rebuilding the method. None changes the method; several matter for anyone repeating the study.
 
-1. **Coordinates of the study area.** Section 2 gives 45.10-45.35 N, 12.10-12.40 E. That box contains only the southern lagoon (Chioggia, Pellestrina, the Brenta mouth); Venice (45.44 N), Murano, Burano and the airport, shown in Figure 1 and discussed in the results, lie north of it. The repository uses a box around the lagoon of Figure 1 (12.13-12.60 E, 45.17-45.58 N).
+1. **Coordinates of the study area.** Section 2 gives 45.10-45.35 N, 12.10-12.40 E. That box contains only the southern lagoon (Chioggia, Pellestrina, the Brenta mouth); Venice (45.44 N), Murano, Burano and the airport, shown in Figure 1 and discussed in the results, lie north of it. **Settled by the authors' files:** the image used for 9 July 2023 covers 12.09-12.68 E, 45.15-45.61 N, the whole lagoon, so the printed box is a typo and the analysis covered the whole lagoon. The repository uses 12.13-12.60 E, 45.17-45.58 N, inside that extent.
 2. **Weekdays in Table 1.** 28 January 2024 was a Sunday (listed as Tuesday), 30 January 2024 a Tuesday (listed as Thursday), 4 May 2024 a Saturday (listed as Sunday). All are "winter" images, which are not split by weekday, so Figures 5 and 7 are not affected.
-3. **Clouds on listed dates.** In the archive, much of the lagoon is under cloud on several listed dates: 14 September 2024 (95% of the lagoon water), 29 May 2024 (83%), 4 February 2024 (81%, thin cirrus), 28 January 2024 (43%, the whole southern lagoon) and 4 May 2024 (34%). The archive has a clear Tuesday, 23 January 2024, five days before the listed "Tuesday 28 January"; the original file list would settle which image was used.
+3. **Clouds on listed dates.** In the archive, much of the lagoon is under cloud on several listed dates: 14 September 2024 (95% of the lagoon water), 29 May 2024 (83%), 4 February 2024 (81%, thin cirrus), 28 January 2024 (43%, the whole southern lagoon) and 4 May 2024 (34%). The authors' download log confirms the listed dates were the images used (product IDs in `data/paper_products.csv` for the five winter dates), cloud included; the archive has a clear Tuesday, 23 January 2024, that could replace 28 January in a future run.
 4. **Acquisition time.** "Around 10:05 a.m." is in UTC: the lagoon is imaged at about 10:08 or 10:18 UTC, 11:08-12:18 local time.
 5. **Coverage.** On the 10:08 UTC orbit the edge of the swath crosses the lagoon and its western part has no data; the index maps here divide by the number of clear observations per cell.
 6. **Section 3.5.4 wording.** The paragraph after the rule says "classifies the boat as standing" where the conditions listed are those for a moving boat.
