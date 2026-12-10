@@ -110,7 +110,7 @@ The index maps are scaled 0-1 within each map, as in the paper, so they show whe
 - **Accuracy is measured two ways**, both small: against 198 boats the authors outlined on three dates (the improved detector finds 81%, the paper's rule without its network 65%), and against a reference set of 185 boats in five areas labelled by eye (by Claude) and by recurrence across dates. See [docs/accuracy.md](docs/accuracy.md).
 - **Shallow water with the bottom showing** (the northern lagoon in late spring and summer) still produces false standing boats; treat those counts with caution.
 - **Moving vs standing** agrees with the reference for about four boats in five: at 10 m a slow boat's short wake and a small boat with no wake look alike.
-- **The paper's own data.** Its annotated patches, trained U-Net and land polygon were not published; `--method paper` runs with generic limits and no U-Net until they are added (see below).
+- **The paper's U-Net.** Retrained on the authors' outlines from three dates it does not generalise to a new date (too few annotated boats; [docs/accuracy.md](docs/accuracy.md#against-the-authors-annotations)), so `--method paper` runs its threshold stage and wake rule, and a network trained on more annotations can be passed with `--model` (see below).
 - **Sentinel-1 and Sentinel-2 never see the same boats.** Sentinel-2 passes at about 10:10 UTC, Sentinel-1 at about 05:20 or 17:00 UTC. The comparison is between how many boats each sensor can see and where, not boat by boat.
 
 ## Annotating boats and training the U-Net

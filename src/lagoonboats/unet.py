@@ -84,7 +84,7 @@ def train(patches_rgb, masks, p: UNetParams = UNetParams(), seed: int = 0, devic
     tr, va, te = split_indices(len(X), p, seed)
     model = build(p).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=p.lr)
-    lossf = torch.nn.BCEWithLogitsLoss()
+    lossf = torch.nn.BCEWithLogitsLoss(pos_weight=torch.tensor([p.pos_weight], device=device))
     rng = np.random.default_rng(seed)
     best, best_state, best_epoch, wait = np.inf, None, -1, 0
     hist_tr, hist_va = [], []
@@ -119,11 +119,12 @@ def train(patches_rgb, masks, p: UNetParams = UNetParams(), seed: int = 0, devic
 
 def predict(model, rgb: np.ndarray, p: UNetParams = UNetParams(), water: np.ndarray | None = None,
             stride: int = 192, device: str | None = None) -> np.ndarray:
-    """Boat probability for a whole scene, tiled with overlap (the centre of each tile is kept)."""
+    """Boat probability for a whole scene, tiled with overlap (the centre of each tile is kept).
+    Each tile is stretched to its own 1st-99th percentiles, exactly as the training patches are."""
     import torch
     device = device or next(model.parameters()).device
     H, W = rgb.shape[:2]
-    x = stretch_rgb(np.nan_to_num(np.asarray(rgb, float)), valid=water)
+    x = np.nan_to_num(np.asarray(rgb, float))
     size, m = p.patch, (p.patch - stride) // 2
     prob = np.zeros((H, W), "float32")
     model.eval()
@@ -132,7 +133,7 @@ def predict(model, rgb: np.ndarray, p: UNetParams = UNetParams(), water: np.ndar
             for c in range(0, max(W - size, 0) + stride, stride):
                 tile = x[r:r + size, c:c + size]
                 h, w = tile.shape[:2]
-                tile = np.pad(tile, [(0, size - h), (0, size - w), (0, 0)], mode="reflect")
+                tile = stretch_rgb(np.pad(tile, [(0, size - h), (0, size - w), (0, 0)], mode="reflect"))
                 out = torch.sigmoid(model(_to_tensor([tile]).to(device)))[0, 0].cpu().numpy()[:h, :w]
                 r0, c0 = (0 if r == 0 else m), (0 if c == 0 else m)
                 prob[r + r0:r + h, c + c0:c + w] = out[r0:, c0:]

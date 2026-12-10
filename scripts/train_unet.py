@@ -24,6 +24,9 @@ def main():
     ap.add_argument("--epochs", type=int, default=None, help="default: 50, as in the paper")
     ap.add_argument("--batch", type=int, default=None, help="default: 16; lower it if memory is short")
     ap.add_argument("--no-pretrained", action="store_true", help="random encoder weights (offline)")
+    ap.add_argument("--lr", type=float, default=None, help="default: 1e-4, as in the paper")
+    ap.add_argument("--pos-weight", type=float, default=None,
+                    help="weight of boat pixels in the loss; default 1 as in the paper (10 helps with few, sparse boats)")
     a = ap.parse_args()
     import rasterio
     xs, ys = [], []
@@ -44,7 +47,8 @@ def main():
     out.with_name("limits.json").write_text(json.dumps({"bands": ["red", "green", "blue"],
                                                         "low": lim.low.tolist(), "high": lim.high.tolist()}, indent=2))
     p = UNetParams(encoder_weights=None if a.no_pretrained else "imagenet",
-                   **({"batch_size": a.batch} if a.batch else {}))
+                   **({"batch_size": a.batch} if a.batch else {}), **({"lr": a.lr} if a.lr else {}),
+                   **({"pos_weight": a.pos_weight} if a.pos_weight else {}))
     model, hist, (tr, va, te) = unet.train(xs, ys, p, max_epochs=a.epochs)
     unet.save(model, out)
     scores = [unet.evaluate(unet.predict(model, xs[i], p) >= p.prob_threshold, ys[i]) for i in te]

@@ -99,7 +99,12 @@ For the paper, the authors outlined boats by hand on three dates: 28 July, 14 Se
   - five boats on pixels the water mask leaves out.
 - **Most misses happen before classification.** Of the 85 boats outlined on 28 July, 18 never become candidates (too faint, or merged with a neighbour); the classifier accepts nearly all that do. Lowering the candidate threshold could not be checked for false alarms with the labels available, so it stays at 4.
 - **The outlines are kept out of training.** Adding the outlined boats to the boat/not training data raised recall on the reference set (0.90 to 0.97, F1 0.86 to 0.88) but not on the outlines themselves (81%), and over the full scenes it accepted many more faint spots next to land and in haze (14 September 2024: 1,438 detections instead of 139). The outlines can only add boats, not non-boats, since they are not a census, so they shift the model towards accepting borderline spots. Kept out of training, they remain an independent check that the model has never seen.
-- **Limits learned from the outlines** do not beat generic ones on these dates. The paper's U-Net, trained on the same outlines, is the step that should lift the paper rule; its weights are not part of this repository.
+- **Limits learned from the outlines** do not beat generic ones on these dates.
+- **The paper's U-Net, retrained on the outlines.** The ResNet-34 U-Net was trained with the paper's set-up on 256 x 256 patches from two dates and tested on 28 July 2024:
+  - **With the paper's settings** (plain cross-entropy, learning rate 1e-4, 50 epochs), it had not converged after 50 epochs and predicted no boat pixels on the held-out patches. Used to confirm the threshold candidates (limits learned from the other two dates), it lowered recall on the outlines from 58% to 35%.
+  - **Adjusted settings** gave the boat pixels 10 times the weight in the loss and used a learning rate of 1e-3, as in the authors' development scripts, for up to 100 epochs. It converged, but on the held-out date its predictions reach 20-23 of the 85 outlined boats, and confirming candidates with it found 13 of 85.
+
+  Three dates hold about 1,800 outlined boat pixels, too few for a 24-million-parameter network to generalise to a new date. `scripts/train_unet.py` reproduces the set-up (`--pos-weight`, `--lr`) for anyone with more annotations. The paper's U-Net, trained on the same outlines, is the step that should lift the paper rule; its weights are not part of this repository.
 
 ## Limits of this assessment
 
@@ -107,7 +112,7 @@ For the paper, the authors outlined boats by hand on three dates: 28 July, 14 Se
 - **Reference-set labels by eye, from the same images:** the authors' outlines check whether boats are found, but not the reference set's moving/standing and fixed labels. A person checking a sample of those (`reference_labels.csv`) would make it stronger, and a field or high-resolution check stronger still.
 - **Recurrence cannot separate boats from changing texture:** a standing boat and a bump in textured water are both transient. In `north_shallows` some spots labelled standing by the rule may be texture.
 - **Recall is relative to the candidate list:** a boat too faint to make a 4-sigma peak is in neither the reference nor the detections. Sub-pixel boats in turbid water are the most likely to be missed.
-- **The paper's own annotations and trained U-Net were not available.** With them, the paper's pipeline would score better than the generic-limit version here; the same scoring script can measure it.
+- **The paper's U-Net is not part of the scores.** Retrained here on the authors' outlines (below), it does not generalise to a date it has not seen, so the paper's pipeline is scored with its threshold stage and wake rule.
 
 ## Reproduce
 

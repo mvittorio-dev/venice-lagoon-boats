@@ -61,6 +61,7 @@ class UNetParams:
     contrast_jitter: float = 0.1
     split: tuple = (0.70, 0.15, 0.15)
     prob_threshold: float = 0.5
+    pos_weight: float = 1.0            # weight of boat pixels in the loss; 1 = plain BCE as in the paper
 
 
 @dataclass
