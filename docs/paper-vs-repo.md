@@ -37,6 +37,7 @@ One of the authors' original files (`openEO_2023-07-09Zsu.tif`, downloaded throu
 - **Grid:** UTM zone 33N (EPSG:32633), 10 m; this repository uses zone 32N (EPSG:32632), so pixels are offset but the area is the same.
 - **Bands:** B04, B03, B02 only, int16, Level-2A reflectance x 10,000 with the processing-baseline offset applied (small negative values over dark water). No near-infrared and no scene classification, so the paper's pipeline had no NDWI water mask and no cloud mask; it relied on the land polygon.
 - **Values:** over lagoon water, the authors' values / 10,000 and this repository's reflectance agree pixel for pixel (median difference 0.0000 in all three bands). The same product is used.
+- **Other dates:** the authors' folders hold files for 15 of the 22 dates of Table 1, all from the same openEO collection. The repository's downloads are taken to match the authors' images for all 22 dates.
 
 ## The improved detector (default)
 
