@@ -73,14 +73,17 @@ def improved_water(scene: dict) -> np.ndarray:
     return w & ~cloud_mask(scene)
 
 
-def cloud_mask(scene: dict, grow_px: int = 3) -> np.ndarray:
-    """Cloud, cirrus and cloud shadow from the scene classification (SCL 3, 8, 9, 10), grown by
-    ``grow_px``. Several Table 1 dates are partly cloudy over the lagoon (docs/method.md), so
-    boats are searched for on clear water only. Empty when the scene has no SCL band."""
+def cloud_mask(scene: dict, grow_px: int = 3, classes: tuple = (3, 9)) -> np.ndarray:
+    """Thick cloud and cloud shadow from the scene classification (SCL 9 and 3), grown by
+    ``grow_px``. Medium-probability cloud (8) and thin cirrus (10) are kept: on 14 September 2024
+    the authors annotated 39 boats in haze that the classification marks as 8 or 10, and the
+    improved detector, which measures contrast against the local noise, finds most of them without
+    a flood of false alarms (docs/accuracy.md). Pass ``classes=(3, 8, 9, 10)`` for the stricter mask.
+    Empty when the scene has no SCL band."""
     if "SCL" not in scene:
         return np.zeros(np.shape(scene["B03"]), bool)
     from scipy import ndimage as ndi
-    c = np.isin(scene["SCL"], (3, 8, 9, 10))
+    c = np.isin(scene["SCL"], classes)
     return ndi.binary_dilation(c, iterations=grow_px) if grow_px else c
 
 

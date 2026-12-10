@@ -1,6 +1,9 @@
 # How accurate is it?
 
-The paper assessed accuracy visually, on about 500 boats in ten test patches (Section 3.6). No complete list of the boats on the lagoon at 10:10 UTC exists. This repository therefore builds a **reference set**, scores the paper's rule and an improved detector against it, and ships everything needed to repeat the scoring: `data/reference/` and `scripts/evaluate_reference.py`.
+The paper assessed accuracy visually, on about 500 boats in ten test patches (Section 3.6). No complete list of the boats on the lagoon at 10:10 UTC exists. This repository scores the paper's rule and an improved detector in two ways, and ships everything needed to repeat both:
+
+- against **the authors' own boat outlines** on three dates (`data/annotations/`, `scripts/evaluate_annotations.py`): a check by people, but of whether boats are found, not of false alarms or of moving vs standing;
+- against a **reference set** built for this repository (`data/reference/`, `scripts/evaluate_reference.py`): every bright spot in five areas labelled, so it measures false alarms and labels too, but the labels are Claude's.
 
 ## Reference set
 
@@ -77,10 +80,29 @@ Three changes followed:
 
 Scored without it (leave-one-area-out), the improved detector still makes 23 false alarms in that area, against 177 for the paper rule: the case is reduced, not solved. **Treat standing-boat counts on shallow, bottom-visible water with caution, and check a sample by eye.**
 
+## Against the authors' annotations
+
+For the paper, the authors outlined boats by hand on three dates: 28 July, 14 September and 21 September 2024, 219 outlines around Venice and the Lido inlet. 198 of them are inside the lagoon (the others are at sea off the Lido, outside the study area). A boat counts as found when a detection falls on its outline or within 10 m of it. The improved detector is scored with models trained without the reference area that overlaps these outlines, so it has seen none of them.
+
+| | 28 Jul 2024 | 14 Sep 2024 (haze) | 21 Sep 2024 | All |
+|---|---|---|---|---|
+| Boats outlined, inside the lagoon | 85 | 39 | 74 | 198 |
+| **Improved detector** | 59 (69%) | 30 (77%) | 71 (96%) | **160 (81%)** |
+| Paper rule, limits learned from the authors' outlines on the other two dates | 49 (58%) | 5 (13%) | 72 (97%) | 126 (64%) |
+| Paper rule, generic limits | 53 (62%) | 5 (13%) | 71 (96%) | 129 (65%) |
+
+- **Precision is not measured here.** The outlines are not a census: in the box around the outlines, both methods detect three to eleven times as many objects as were outlined (on 28 July, 270-410 detections for 85 outlined boats), and how many of those are unoutlined boats was not checked. The improved detector makes fewer detections than the paper rule (590 against 870-910) while finding more of the outlined boats.
+- **14 September** is hazy. The scene classification marks every outlined boat as medium-probability cloud or thin cirrus, yet the authors could see them. This is why the cloud mask removes only thick cloud and shadow. The paper rule's fixed colour limits fail in the haze; the improved detector, which measures contrast against the local noise, does not.
+- **What the improved detector misses on 28 July** (26 boats):
+  - a tight raft of about a dozen boats in the southern lagoon near Poveglia, where packed hulls merge into one bright patch;
+  - boats moored in the Punta Sabbioni marina and at the end of the Lido breakwater. This repository treats boats at permanent berths as fixed objects; the authors counted them as boats;
+  - five boats on pixels the water mask leaves out.
+- **Limits learned from the outlines** do not beat generic ones on these dates. The paper's U-Net, trained on the same outlines, is the step that should lift the paper rule; its weights are not part of this repository.
+
 ## Limits of this assessment
 
 - **Small sample:** 185 boats in five areas and five dates. The intervals above are wide, and other seasons, wind conditions or parts of the lagoon may score differently, as the shallow-water case showed.
-- **Labels by eye, from the same images:** a person checking a sample of the labels (the tile images, `reference_labels.csv`) would make the reference stronger, and a field or high-resolution check stronger still.
+- **Reference-set labels by eye, from the same images:** the authors' outlines check whether boats are found, but not the reference set's moving/standing and fixed labels. A person checking a sample of those (`reference_labels.csv`) would make it stronger, and a field or high-resolution check stronger still.
 - **Recurrence cannot separate boats from changing texture:** a standing boat and a bump in textured water are both transient. In `north_shallows` some spots labelled standing by the rule may be texture.
 - **Recall is relative to the candidate list:** a boat too faint to make a 4-sigma peak is in neither the reference nor the detections. Sub-pixel boats in turbid water are the most likely to be missed.
 - **The paper's own annotations and trained U-Net were not available.** With them, the paper's pipeline would score better than the generic-limit version here; the same scoring script can measure it.

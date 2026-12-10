@@ -54,7 +54,7 @@ def per_date(res: Path, out: Path):
     fig.text(0.0, -0.12, "S summer, W winter, e weekend. Sentinel-1 passes hours before or after Sentinel-2. "
                          + ("Paper's method with generic limits and no U-Net:\ncounts illustrate the pipeline, not the paper's results."
                             if d["s2_unclassified"].any() else
-                            "Improved detector (docs/accuracy.md);\nstanding counts on shallow, bottom-visible water are the least certain."),
+                            "Improved detector (docs/accuracy.md).\n\"cloud\": over half the lagoon flagged as cloud or haze; boats are still searched for under haze.\nStanding counts on shallow, bottom-visible water are the least certain."),
              fontsize=7, color="#555555", va="top")
     fig.savefig(out / "per_date.png")
     plt.close(fig)

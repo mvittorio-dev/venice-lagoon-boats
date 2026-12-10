@@ -54,7 +54,7 @@ python scripts/run_study.py --scenes data/scenes --method paper --limits limits.
 Common to both methods:
 
 1. **Images.** The 22 cloud-free Sentinel-2 Level-2A dates of the paper (2023-2025, 11 "summer" June-September and 11 "winter"; 6 summer weekdays and 5 summer weekends), blue, green, red and near-infrared at 10 m.
-2. **Water.** The lagoon (not the open sea), water by NDWI, without cloud and cloud shadow.
+2. **Water.** The lagoon (not the open sea), water by NDWI, without thick cloud and cloud shadow (boats are still searched for under haze).
 
 **Improved detector** (default, `improved.py`):
 
@@ -78,7 +78,7 @@ Then, for both:
 
 `--method paper` follows the paper, with its parameters. Where the text can be read in two ways, both readings are available and the choice is explained; what is new (the improved detector, cloud masking, the lagoon polygon, the Sentinel-1 comparison, the reference set, tests) is marked as added. The full table is in **[docs/paper-vs-repo.md](docs/paper-vs-repo.md)**.
 
-Rebuilding the method from the text also turned up a few places where the published text and the data disagree: the coordinates of the study area in Section 2 cover only the southern lagoon (a typo: the authors' images cover the whole lagoon), three weekdays in Table 1 are off by one to two days, several listed dates are cloudy over the lagoon in the archive, and the "10:05 a.m." overpass is in UTC. They are listed in [docs/paper-vs-repo.md](docs/paper-vs-repo.md#where-the-published-text-and-the-data-disagree); none changes the method.
+Rebuilding the method from the text also turned up a few places where the published text and the data disagree: the coordinates of the study area in Section 2 cover only the southern lagoon (a typo: the authors' images cover the whole lagoon), three weekdays in Table 1 are off by one to two days, several listed dates are partly cloudy or hazy over the lagoon, and the "10:05 a.m." overpass is in UTC. They are listed in [docs/paper-vs-repo.md](docs/paper-vs-repo.md#where-the-published-text-and-the-data-disagree); none changes the method.
 
 ## Results on the 22 dates
 
@@ -86,18 +86,18 @@ Run with `scripts/run_study.py` over the whole lagoon with the improved detector
 
 ![Detections per date: Sentinel-2 moving and standing boats, and Sentinel-1 bright targets](docs/figures/per_date.png)
 
-Boats per image, averaged over each group of dates (all 22 dates; three are mostly under cloud):
+Boats per image, averaged over each group of dates (all 22 dates; three are mostly under cloud or haze):
 
 | | Moving | Standing | All detections |
 |---|---|---|---|
-| Summer (11 images) | 286 | 373 | 658 |
-| Winter (11 images) | 106 | 150 | 256 |
-| Summer weekdays (6) | 225 | 355 | 580 |
-| Summer weekends (5) | 359 | 394 | 753 |
+| Summer (11 images) | 297 | 397 | 694 |
+| Winter (11 images) | 127 | 164 | 291 |
+| Summer weekdays (6) | 237 | 379 | 616 |
+| Summer weekends (5) | 368 | 418 | 787 |
 
-Summer has about 2.7 times as many moving boats as winter and 2.5 times as many standing boats, and summer weekends have 1.6 times as many moving boats as weekdays, the directions the paper reports (about x2 moving and x4 standing in summer, more than x2 standing at weekends). The weekend contrast in standing boats is weaker here: one summer weekday, 2 June 2023, has the highest count of all, much of it on shallow water with the bottom showing, where standing counts are least certain ([docs/accuracy.md](docs/accuracy.md#shallow-water-with-the-bottom-showing)). The paper's method, run with generic limits and no U-Net (`--method paper`), gives the same directions with weaker contrasts and a third of the detections unclassified.
+Summer has about 2.3 times as many moving boats as winter and 2.4 times as many standing boats, and summer weekends have 1.6 times as many moving boats as weekdays, the directions the paper reports (about x2 moving and x4 standing in summer, more than x2 standing at weekends). The weekend contrast in standing boats is weaker here: one summer weekday, 2 June 2023, has the highest count of all, much of it on shallow water with the bottom showing, where standing counts are least certain ([docs/accuracy.md](docs/accuracy.md#shallow-water-with-the-bottom-showing)). The paper's method, run with generic limits and no U-Net (`--method paper`), gives the same directions with weaker contrasts and a third of the detections unclassified.
 
-**Sentinel-1 on the same days** (15 of the 22 dates have a pass) finds between 1 and 111 bright targets over the lagoon, against about 200 to 1,250 Sentinel-2 detections on clear dates. Most small boats are invisible to the radar at 10 m, as the paper states; the bright targets are most likely larger or metal-hulled vessels (not checked one by one), and they change from pass to pass. Getting there needed three corrections that matter for anyone using Sentinel-1 in a lagoon: water taken from the radar image itself (marshes and mudflats exposed at the Sentinel-1 tide are bright), clutter statistics estimated per scene (lagoon water is far from the nominal 4.4 looks and has a heavy tail), and only targets well above that clutter counted.
+**Sentinel-1 on the same days** (15 of the 22 dates have a pass) finds between 1 and 176 bright targets over the lagoon, against about 150 to 1,270 Sentinel-2 detections. Most small boats are invisible to the radar at 10 m, as the paper states; the bright targets are most likely larger or metal-hulled vessels (not checked one by one), and they change from pass to pass. Getting there needed three corrections that matter for anyone using Sentinel-1 in a lagoon: water taken from the radar image itself (marshes and mudflats exposed at the Sentinel-1 tide are bright), clutter statistics estimated per scene (lagoon water is far from the nominal 4.4 looks and has a heavy tail), and only targets well above that clutter counted.
 
 ![Water Transportation Index and Water Recreation Index, summer and winter](docs/figures/indices.png)
 
@@ -107,7 +107,7 @@ The index maps are scaled 0-1 within each map, as in the paper, so they show whe
 ## Limits
 
 - **Resolution.** At 10 m a boat under 10 m long is a fraction of a pixel. Large boats are found reliably; small ones are missed more often (Section 3.6 of the paper).
-- **Accuracy rests on a small reference set**: 185 boats in five areas, labelled by eye (by Claude, from the images) and by recurrence across dates. A person should check a sample. See [docs/accuracy.md](docs/accuracy.md).
+- **Accuracy is measured two ways**, both small: against 198 boats the authors outlined on three dates (the improved detector finds 81%, the paper's rule without its network 65%), and against a reference set of 185 boats in five areas labelled by eye (by Claude) and by recurrence across dates. See [docs/accuracy.md](docs/accuracy.md).
 - **Shallow water with the bottom showing** (the northern lagoon in late spring and summer) still produces false standing boats; treat those counts with caution.
 - **Moving vs standing** agrees with the reference for about four boats in five: at 10 m a slow boat's short wake and a small boat with no wake look alike.
 - **The paper's own data.** Its annotated patches, trained U-Net and land polygon were not published; `--method paper` runs with generic limits and no U-Net until they are added (see below).
