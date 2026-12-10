@@ -5,18 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lagoonboats"
 version = "0.1.0"
-description = "Small-boat detection in the Venice lagoon from Sentinel-2 (RGB thresholding, U-Net, wake classification), with a Sentinel-1 comparison"
+description = "Small-boat detection in the Venice lagoon from Sentinel-2: the published method (RGB thresholding, U-Net, wake classification) and an improved detector, with a Sentinel-1 comparison"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-dependencies = ["numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "scikit-image>=0.21", "matplotlib>=3.7", "shapely>=2.0"]
+dependencies = ["numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "scikit-image>=0.21", "matplotlib>=3.7", "shapely>=2.0", "scikit-learn>=1.3"]
 
 [project.optional-dependencies]
 download = ["rasterio>=1.3", "pyproj>=3.5", "pystac-client>=0.7", "planetary-computer>=1.0"]
 openeo = ["openeo>=0.30", "rasterio>=1.3"]
 unet = ["torch>=2.1", "segmentation-models-pytorch>=0.3"]
 maps = ["pykrige>=1.7", "geopandas>=0.14", "rasterio>=1.3"]
-dev = ["pytest>=7", "pykrige>=1.7"]
+dev = ["pytest>=7", "pykrige>=1.7", "statsmodels>=0.14"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
