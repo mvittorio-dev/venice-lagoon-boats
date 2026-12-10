@@ -1,6 +1,10 @@
-"""Sections 3.3-3.5 end to end for one Sentinel-2 scene.
+"""Detection and moving/standing classification for one Sentinel-2 scene.
 
-``detect_s2`` runs the sequential pipeline:
+``detect_s2(scene, method="improved")`` (the default) runs the improved detector of
+``improved.py``: contrast peaks, features (including the paper's wake features and the
+band-to-band shift) and a classifier trained on the reference set; see docs/accuracy.md.
+
+``detect_s2(scene, method="paper")`` runs the paper's sequential pipeline (Sections 3.3-3.5):
 
 1. water mask (polygon or scene-derived);
 2. RGB threshold candidates (Section 3.3, first stage);
@@ -60,6 +64,15 @@ def scene_water(scene: dict, ndwi_min: float = 0.1, shore_buffer_px: int = 2) ->
     return w & ~cloud_mask(scene)
 
 
+def improved_water(scene: dict) -> np.ndarray:
+    """Water for the improved detector: NDWI > 0, cloud removed, no shore buffer (distance to
+    land is one of the classifier's features instead). A supplied ``scene["water"]`` is used as is."""
+    if "water" in scene:
+        return np.asarray(scene["water"], bool)
+    w = water_mask(scene["B03"], scene["B08"], None, ndwi_min=0.0) & np.isfinite(scene["B03"])
+    return w & ~cloud_mask(scene)
+
+
 def cloud_mask(scene: dict, grow_px: int = 3) -> np.ndarray:
     """Cloud, cirrus and cloud shadow from the scene classification (SCL 3, 8, 9, 10), grown by
     ``grow_px``. Several Table 1 dates are partly cloudy over the lagoon (docs/method.md), so
@@ -73,7 +86,20 @@ def cloud_mask(scene: dict, grow_px: int = 3) -> np.ndarray:
 
 def detect_s2(scene: dict, limits: threshold.BandLimits | None = None, model=None, mode: str | None = None,
               settings: Settings = Settings(), confirm_prob: float = 0.3, confirm_px: int = 1,
-              classify: bool = True, stop_at_other_boats: bool = False) -> pd.DataFrame:
+              classify: bool = True, stop_at_other_boats: bool = False, method: str = "improved",
+              recurrence=None) -> pd.DataFrame:
+    """Boats in ``scene`` as a table (row, col, label M/S[/U], ...).
+
+    ``method="improved"`` (default): see ``improved.py``; ``recurrence`` is an optional per-pixel
+    map of how often a bright spot sits there on other dates (``study`` computes it).
+    ``method="paper"``: the published pipeline; ``limits``, ``model`` and ``mode`` apply to it.
+    """
+    if method == "improved":
+        from . import improved
+        water = improved_water(scene)
+        return improved.detect(scene, water, recurrence)
+    if method != "paper":
+        raise ValueError(f"method must be 'improved' or 'paper', not {method!r}")
     water = scene_water(scene)
     rgb = rgb_of(scene)
     mode = mode or ("refine" if model is not None else "threshold")

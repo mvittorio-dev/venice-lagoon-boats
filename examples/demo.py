@@ -8,16 +8,26 @@ from scipy.spatial import cKDTree
 
 from lagoonboats import pipeline, s1, synthetic, threshold, wake
 
-# --- Sentinel-2: threshold candidates, then moving / standing from wakes -------------------
+# --- Sentinel-2: the paper's method and the improved detector on the same scene -----------
 sc, truth = synthetic.s2_scene(seed=0)
 rgb = pipeline.rgb_of(sc)
 limits = threshold.learn_limits(rgb, synthetic.boat_mask(truth, rgb.shape[:2]))   # from "annotations"
-det = pipeline.detect_s2(sc, limits=limits)
-d, i = cKDTree(truth[["row", "col"]]).query(det[["row", "col"]])
-det["truth"] = np.where(d <= 2, truth.kind.values[i], "false alarm")
-print(f"Sentinel-2: {len(truth)} boats, {len(det)} detections, "
-      f"{len(set(i[d <= 2]))} boats found, {(det.truth == 'false alarm').sum()} false alarms")
-print(pd.crosstab(det.truth.rename("true"), det.label.rename("label (M moving, S standing, U unclassified)")))
+
+
+def report(name, det):
+    d, i = cKDTree(truth[["row", "col"]]).query(det[["row", "col"]])
+    det["truth"] = np.where(d <= 2, truth.kind.values[i], "false alarm")
+    print(f"\n{name}: {len(truth)} boats, {len(det)} detections, "
+          f"{len(set(i[d <= 2]))} boats found, {(det.truth == 'false alarm').sum()} false alarms")
+    print(pd.crosstab(det.truth.rename("true"), det.label.rename("label (M moving, S standing, U unclassified)")))
+    return det
+
+
+det = report("Paper's method (threshold + wake rule)", pipeline.detect_s2(sc, limits=limits, method="paper"))
+report("Improved detector (default)", pipeline.detect_s2(sc))
+print("(Most of its false alarms here are the synthetic glint specks: 1-px spots equally bright in every\n"
+      " band, which it reads as small standing boats. It is trained on real scenes; its accuracy there\n"
+      " is in docs/accuracy.md. The paper's colour limits above were learned from this very scene.)")
 
 # --- Table 2: sensitivity of the moving share to the wake-length threshold -----------------
 print("\nWake-length sensitivity on the detected boats:")

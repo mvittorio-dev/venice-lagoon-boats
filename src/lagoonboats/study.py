@@ -41,30 +41,55 @@ def _unpack(m):
 
 
 def run_s2(scene_dir, dates=None, limits=None, model=None, settings: Settings = Settings(),
-           stop_at_other_boats: bool = False, region: np.ndarray | None = None, pack: bool = True):
-    """Return ({date: detections}, {date: water mask}, {date: valid-data mask}).
+           stop_at_other_boats: bool = False, region: np.ndarray | None = None, pack: bool = True,
+           method: str = "improved", use_recurrence: bool = True):
+    """Return ({date: detections}, {date: water mask}, {date: clear-observation mask}).
 
-    ``region``: optional mask of the study area (e.g. the lagoon polygon) applied to the water.
-    Masks are returned as ``Packed`` when ``pack`` (use ``.unpack()``), one scene is in memory at a time.
+    ``method="improved"`` (default) uses the classifier of ``improved.py``; with
+    ``use_recurrence`` a first pass maps bright spots on every date, so that each candidate gets the
+    share of the other clear dates with a bright spot at the same place (fixed objects recur, boats
+    do not). ``method="paper"`` runs the published pipeline (``limits``, ``model``).
+    ``region``: mask of the study area (the lagoon polygon). Masks are kept packed (``Packed``).
     """
+    from . import improved
     scene_dir = Path(scene_dir)
-    dates = dates or study_dates().date.dt.strftime("%Y-%m-%d").tolist()
+    dates = [d for d in (dates or study_dates().date.dt.strftime("%Y-%m-%d").tolist())
+             if (scene_dir / f"S2_{_tag(d)}.tif").exists()]
+
+    def water_of(sc):
+        w = pipeline.improved_water(sc) if method == "improved" else pipeline.scene_water(sc)
+        return w & region if region is not None else w
+
+    hot, clear, hot_n, clear_n = {}, {}, None, None
+    if method == "improved" and use_recurrence and len(dates) > 1:
+        for d in dates:                                   # pass 1: bright spots on every date
+            sc = download.load(scene_dir / f"S2_{_tag(d)}.tif")
+            w = water_of(sc)
+            h = improved.hot_map(sc, w) & w
+            hot[d], clear[d] = Packed(h), Packed(w)
+            hot_n = h.astype("uint16") if hot_n is None else hot_n + h
+            clear_n = w.astype("uint16") if clear_n is None else clear_n + w
+            del sc
+
     dets, waters, valid = {}, {}, {}
-    for d in dates:
-        f = scene_dir / f"S2_{_tag(d)}.tif"
-        if not f.exists():
-            continue
-        sc = download.load(f)
-        w = pipeline.scene_water(sc)
-        if region is not None:
-            w &= region
+    for d in dates:                                       # pass 2: detection
+        sc = download.load(scene_dir / f"S2_{_tag(d)}.tif")
+        w = water_of(sc)
         sc["water"] = w
-        dets[d] = pipeline.detect_s2(sc, limits=limits, model=model, settings=settings,
-                                     stop_at_other_boats=stop_at_other_boats)
+        rec = None
+        if d in hot:
+            others = clear_n - clear[d].unpack()
+            with np.errstate(invalid="ignore", divide="ignore"):
+                rec = np.where(others > 0, (hot_n - hot[d].unpack()) / others, np.nan).astype("float32")
+        if method == "improved":
+            dets[d] = pipeline.detect_s2(sc, method="improved", recurrence=rec)
+        else:
+            dets[d] = pipeline.detect_s2(sc, limits=limits, model=model, settings=settings,
+                                         stop_at_other_boats=stop_at_other_boats, method="paper")
         # "observed" = data and no cloud, so that index maps and comparisons use clear water only
         v = np.isfinite(sc["B03"]) & ~pipeline.cloud_mask(sc)
         waters[d], valid[d] = (Packed(w), Packed(v)) if pack else (w, v)
-        del sc
+        del sc, rec
     return dets, waters, valid
 
 

@@ -2,7 +2,7 @@
 
 > Kanan, A.H., Vittorio, M., & Giupponi, C. (2026). A Deep Learning Approach for Boat Detection in the Venice Lagoon. *Remote Sensing*, 18(3), 421. https://doi.org/10.3390/rs18030421
 
-The repository rebuilds the paper's method from the published text and keeps its parameters. Each step below is marked:
+The repository rebuilds the paper's method from the published text and keeps its parameters: `--method paper` in `scripts/run_study.py`, `method="paper"` in `pipeline.detect_s2`. It is the reference. The default detector is an improved method, summarised after the table and scored against the paper's in [accuracy.md](accuracy.md). Each step of the paper's method below is marked:
 
 - **As published**: the same step with the same values.
 - **Interpreted**: the text allows more than one reading; the reading used here and the reason are in [method.md](method.md#choices-the-text-leaves-open), and the other reading is one parameter away.
@@ -24,10 +24,22 @@ The repository rebuilds the paper's method from the published text and keeps its
 | Intensity units | Bands stretched 1st-99th percentile, thresholds described as % brighter | Reflectance by default (`intensity_units`), stretched available | Interpreted |
 | Moving / standing rule | Moving if valid wake >= 3 px, or >= 6 px (also given as 5 px) regardless; standing if core <= 9 px, contrast <= 0.12, wake <= 2 px, excess <= 0.045 | Same; long-wake value 6 px by default, a parameter; third label "unclassified" | As published |
 | Sensitivity | Table 2: moving counts for thresholds of 2-5 px | `wake.sensitivity`, reproduces Table 2's arithmetic exactly (test) | As published |
-| Accuracy | Visual check of ~500 boats in 10 test patches | `unet.evaluate` on the held-out 15% (pixel precision, recall, F1, IoU) | Added (the visual check needs people) |
+| Accuracy | Visual check of ~500 boats in 10 test patches | `unet.evaluate` on the held-out 15% (pixel precision, recall, F1, IoU); a labelled reference set of 185 boats in five areas, scored with `scripts/evaluate_reference.py` | Added |
 | Index maps | WRI (standing) and WTI (moving), Ordinary Kriging in ArcGIS Pro, 0-1 | Counts per 250 m cell divided by the number of clear observations, Ordinary Kriging (PyKrige), 0-1 | As published, with coverage correction added |
 | Counts | Figures 5 and 7 | `counts_by_season.csv`, `counts_summer_by_day_type.csv` | As published |
 | Sentinel-1 | Discussed (does not detect small wooden or fibreglass boats), not processed | CFAR on terrain-corrected VV over radar-derived water, clutter estimated per scene, fixed structures removed, compared date by date | Added |
+
+## The improved detector (default)
+
+Added after publication, so that users get the most accurate version of the software. The paper remains the reference; `--method paper` runs it.
+
+| Step | Paper | Improved detector | Why |
+|---|---|---|---|
+| Candidates | Fixed RGB limits learned from annotated boats, 15-20% brighter than the neighbourhood | Peaks at least 4 robust standard deviations above the local water background, the noise measured locally (about 350 m) | Works without annotations; follows the turbidity of the water instead of one colour range |
+| Boat or not | U-Net segmentation | Random forest on contrast, size, shape, distance to land, water texture, wake measures and recurrence across dates | Shores, quays, structures and textured water were two-thirds of the paper rule's detections without the paper's trained network |
+| Fixed objects | Not addressed (the land polygon removes land) | Recurrence: share of the other dates with a bright spot at the same place | Piles, markers and berths recur on most dates; boats in the open lagoon rarely do |
+| Moving or standing | Wake rule; a third of the boats stay unclassified | Random forest on the paper's wake measures plus the shift of the boat between bands (B02 to B04: 1.005 s) | Every boat gets a label; agreement with the reference 0.81 vs 0.74 |
+| Accuracy on the reference set | F1 0.49 (generic limits, no U-Net) | F1 0.86 | [accuracy.md](accuracy.md) |
 
 ## Where the published text and the data disagree
 

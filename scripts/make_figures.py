@@ -2,7 +2,7 @@
 
     python scripts/make_figures.py --results results --scenes data/scenes --out docs/figures
 
-per_date.png   Sentinel-2 boats (moving, standing, unclassified) and Sentinel-1 bright targets per date
+per_date.png   Sentinel-2 boats (moving, standing; unclassified with the paper's method) and Sentinel-1 bright targets per date
 indices.png    WTI and WRI for summer and winter (the counterpart of Figure 4 of the paper)
 s1_vs_s2.png   the same 6 km of lagoon on one day, Sentinel-2 at ~10:10 UTC and Sentinel-1 hours later
 """
@@ -31,6 +31,8 @@ def per_date(res: Path, out: Path):
     bottom = np.zeros(len(d))
     for k in ("moving", "standing", "unclassified"):
         v = d[f"s2_{k}"].to_numpy()
+        if not v.any():                  # the improved method labels every boat
+            continue
         ax.bar(x, v, bottom=bottom, color=COL[k], width=0.7, label=k)
         bottom += v
     for xi in np.flatnonzero(d["cloud_over_water"].to_numpy() > 0.5):
@@ -49,8 +51,10 @@ def per_date(res: Path, out: Path):
     labels = [f"{r.date[2:]} {'S' if r.season == 'summer' else 'W'}{'e' if r.day_type == 'weekend' else ''}" for r in d.itertuples()]
     ax1.set_xticks(x, labels, rotation=90)
     ax1.margins(x=0.01)
-    fig.text(0.0, -0.12, "S summer, W winter, e weekend. Sentinel-1 passes hours before or after Sentinel-2. Threshold stage with "
-                         "generic limits and no U-Net:\ncounts illustrate the pipeline, not the paper's results.",
+    fig.text(0.0, -0.12, "S summer, W winter, e weekend. Sentinel-1 passes hours before or after Sentinel-2. "
+                         + ("Paper's method with generic limits and no U-Net:\ncounts illustrate the pipeline, not the paper's results."
+                            if d["s2_unclassified"].any() else
+                            "Improved detector (docs/accuracy.md);\nstanding counts on shallow, bottom-visible water are the least certain."),
              fontsize=7, color="#555555", va="top")
     fig.savefig(out / "per_date.png")
     plt.close(fig)

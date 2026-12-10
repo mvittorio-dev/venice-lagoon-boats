@@ -32,6 +32,9 @@ def main():
     ap.add_argument("--limits", help="JSON with per-band 'low' and 'high' reflectance (R, G, B)")
     ap.add_argument("--model", help="trained U-Net weights (.pt)")
     ap.add_argument("--area", help="GeoJSON (EPSG:32632) of the study area; default: the approximate lagoon polygon in the package")
+    ap.add_argument("--method", choices=["improved", "paper"], default="improved",
+                    help="improved (default): classifier trained on the reference set; paper: the published rule")
+    ap.add_argument("--single-date", action="store_true", help="improved method without recurrence across dates")
     ap.add_argument("--no-maps", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
@@ -50,7 +53,8 @@ def main():
     transform = any_scene["transform"]
     region = preprocess.lagoon_area(transform, any_scene["B03"].shape, a.area)
     del any_scene
-    s2, water, valid = study.run_s2(a.scenes, limits=limits, model=model, region=region)
+    s2, water, valid = study.run_s2(a.scenes, limits=limits, model=model, region=region,
+                                    method=a.method, use_recurrence=not a.single_date)
     cloud = {}
     for d, det in s2.items():
         x, y = transform * (det["col"].to_numpy() + 0.5, det["row"].to_numpy() + 0.5)

@@ -107,10 +107,12 @@ def test_sensitivity_table_reproduces_table_2_arithmetic():
 
 def test_pipeline_threshold_mode_and_unet_mode_needs_model():
     sc, truth = synthetic.s2_scene(seed=1)
-    out = pipeline.detect_s2(sc)
+    out = pipeline.detect_s2(sc, method="paper")
     assert {"row", "col", "label"} <= set(out.columns) and len(out) > 0.5 * len(truth)
     with pytest.raises(ValueError):
-        pipeline.detect_s2(sc, mode="refine")
+        pipeline.detect_s2(sc, mode="refine", method="paper")
+    with pytest.raises(ValueError):
+        pipeline.detect_s2(sc, method="best")
 
 
 def test_scene_water_buffer_removes_shore_pixels():
@@ -187,8 +189,9 @@ def test_fully_cloudy_scene_gives_empty_labelled_table():
     sc, _ = synthetic.s2_scene(seed=0)
     sc = {k: v for k, v in sc.items() if k != "water"}
     sc["SCL"] = np.full(sc["B03"].shape, 9.0)                 # all cloud
-    out = pipeline.detect_s2(sc)
-    assert len(out) == 0 and "label" in out
+    for method in ("paper", "improved"):
+        out = pipeline.detect_s2(sc, method=method)
+        assert len(out) == 0 and "label" in out
 
 
 def test_packed_masks_roundtrip():
@@ -213,3 +216,10 @@ def test_lagoon_area_polygon_covers_venice_not_the_sea():
     assert inside(12.27, 45.27)          # southern lagoon
     assert not inside(12.45, 45.30)      # Adriatic, off Pellestrina
     assert 400 < area.sum() * 1e-4 < 600 # km2
+
+
+def test_demo_runs():
+    """examples/demo.py must keep working when defaults change."""
+    import runpy
+    from pathlib import Path
+    runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "demo.py"), run_name="__main__")

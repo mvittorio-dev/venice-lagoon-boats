@@ -1,0 +1,93 @@
+# How accurate is it?
+
+The paper assessed accuracy visually, on about 500 boats in ten test patches (Section 3.6). No complete list of the boats on the lagoon at 10:10 UTC exists. This repository therefore builds a **reference set**, scores the paper's rule and an improved detector against it, and ships everything needed to repeat the scoring: `data/reference/` and `scripts/evaluate_reference.py`.
+
+## Reference set
+
+- **Areas:** five 4 km x 4 km crops, chosen for variety. The central 3 km x 3 km of each is labelled:
+
+  | Crop | Date | What it covers |
+  |---|---|---|
+  | `venice_summer` | Sunday 28 July 2024 | Venice and the Lido inlet |
+  | `venice_winter` | Tuesday 19 December 2023 | the same area in winter |
+  | `south_chioggia` | Sunday 9 July 2023 | the open southern lagoon near Chioggia |
+  | `north_burano` | Saturday 21 September 2024 | the northern lagoon around Burano |
+  | `north_shallows` | Friday 2 June 2023 | northern channels and shallows with the bottom showing, added after the full study exposed this case (see below) |
+
+- **Candidates:** every local brightness peak on water at least 4 times the local noise above the water around it, peaks at least 3 px apart. That is 852 spots in the labelled areas. Boats with long wakes and boats packed in moorings each get their own marker.
+- **Visual labels:** each spot was inspected on 1 km tiles enlarged 8x and labelled moving boat (wake or trail), standing boat, not a boat (shore, structure, turbid or textured water, the trail of another boat) or can't tell. The inspection was done by Claude (Anthropic's AI model) and **should be checked by a person**, as the paper's was. The tile images can be regenerated from the crops.
+- **Recurrence:** for every spot, the share of the other 21 dates on which a bright spot sits at the same place (within 1 px, clear-sky observations only). Fixed objects (piles, markers, marina berths, structures) recur; boats in the open lagoon do not:
+
+  | Visual label | Median recurrence |
+  |---|---|
+  | moving boat | 11% |
+  | not a boat | 54% |
+  | standing boat (visual) | 92%, mostly berths and structures |
+  | can't tell | 34%, with quartiles at 6% and 94% |
+
+  Recurrence also corrected a visual guess: rows of small spots in the southern lagoon, first taken for channel markers, recur on only 7% of dates, so they are transient objects (most likely boats).
+- **Reference label:**
+  - **moving** if the visual label is moving;
+  - **standing** if the spot is compact, not visibly moving and recurs on 20% of dates or fewer;
+  - **fixed** if it recurs on 50% or more;
+  - **unsure** in between (ignored in scoring);
+  - **not a boat** otherwise.
+
+  Result: **100 moving and 85 standing boats**, 83 fixed objects, 564 non-boats and 20 unsure.
+
+The paper's WRI is about boats stopping in the open lagoon for recreation, so boats tied up at a permanent berth count as fixed here. Change the thresholds in `data/reference/reference_labels.csv` to count them as boats.
+
+## Scores
+
+A detection within 2 px (20 m) of a reference boat is a hit. Detections on unsure spots are ignored; any other detection is a false alarm. The improved detector is scored **leave-one-area-out**: each area is scored by models trained only on the other four, so no area is scored by a model that has seen it.
+
+| | Precision | Recall | F1 | Moving/standing agreement, labelled boats | Left unclassified | Boats found and correctly labelled |
+|---|---|---|---|---|---|---|
+| Paper rule (threshold, generic limits, wake rule) | 0.34 (0.30-0.39) | 0.86 (0.81-0.91) | 0.49 | 0.74 | 33% | 80 of 185 (43%) |
+| Improved, single date | 0.85 (0.79-0.89) | 0.83 (0.77-0.87) | 0.84 | 0.79 | 0% | 121 of 185 (65%) |
+| **Improved, with recurrence** (default in `run_study.py`) | **0.82 (0.76-0.87)** | **0.90 (0.85-0.94)** | **0.86** | **0.81** | 0% | **135 of 185 (73%)** |
+
+95% Wilson intervals in brackets. `data/reference/scores.csv` holds the full table.
+
+F1 by area (improved with recurrence / paper rule):
+
+| Area | Improved | Paper rule | False alarms, improved / paper |
+|---|---|---|---|
+| Venice, summer | 0.94 | 0.70 | 3 / 32 |
+| Venice, winter | 0.96 | 0.50 | 0 / 26 |
+| Southern lagoon | 0.95 | 0.75 | 7 / 39 |
+| Northern lagoon, Burano | 0.70 | 0.57 | 3 / 30 |
+| Northern shallows | 0.55 | 0.09 | 23 / 177 |
+
+**What improved.**
+- **False alarms:** two-thirds of the paper rule's detections were shorelines, quays, structures, turbid or textured water; about 1 in 6 are now, and about 1 in 15 outside the shallows. The improvement comes from contrast against the local water and its local noise (instead of fixed colour limits), shape, distance to land and recurrence across dates.
+- **Labels:** every boat now gets a moving/standing label, and four in five agree with the reference. The paper rule leaves a third unclassified.
+
+**What improved less.** Moving vs standing agreement rises only from about three in four to four in five. At 10 m, a slow boat's short wake and a small boat with no wake are often indistinguishable, and the reference labels share that uncertainty. The band-to-band shift helps for fast boats: B04 is recorded 1.005 s after B02 (Heiselberg 2019), so a boat at 18 km/h moves only half a pixel between them. It cannot see slow ones.
+
+## Shallow water with the bottom showing
+
+The first full run over the 22 dates, with a detector trained on the first four areas, found 1,300-2,300 standing boats on six dates against 100-600 on the others. On those dates the shallows of the northern lagoon are textured, with the bottom or uncovered flats showing in patches. Every bump on them passed as a standing boat, and recurrence did not help, because the texture changes from date to date. None of the first four reference areas had this kind of water, so the leave-one-area-out scores could not reveal it.
+
+Three changes followed:
+
+1. **Local noise:** contrast is measured against the noise of the water within about 350 m, or the scene-wide noise where that is larger. Smooth water scores as before; textured water needs a much stronger peak. A test (`test_textured_water_is_not_full_of_boats`) keeps it that way: on synthetic textured water the old rule gives 409 candidates and the new one at most a handful.
+2. **Water-texture features:** the local noise ratio and the background brightness in red and near-infrared, which rises where the bottom shows.
+3. **A fifth reference area** of exactly this water (`north_shallows`), which the shipped model is trained on.
+
+Scored without it (leave-one-area-out), the improved detector still makes 23 false alarms in that area, against 177 for the paper rule: the case is reduced, not solved. **Treat standing-boat counts on shallow, bottom-visible water with caution, and check a sample by eye.**
+
+## Limits of this assessment
+
+- **Small sample:** 185 boats in five areas and five dates. The intervals above are wide, and other seasons, wind conditions or parts of the lagoon may score differently, as the shallow-water case showed.
+- **Labels by eye, from the same images:** a person checking a sample of the labels (the tile images, `reference_labels.csv`) would make the reference stronger, and a field or high-resolution check stronger still.
+- **Recurrence cannot separate boats from changing texture:** a standing boat and a bump in textured water are both transient. In `north_shallows` some spots labelled standing by the rule may be texture.
+- **Recall is relative to the candidate list:** a boat too faint to make a 4-sigma peak is in neither the reference nor the detections. Sub-pixel boats in turbid water are the most likely to be missed.
+- **The paper's own annotations and trained U-Net were not available.** With them, the paper's pipeline would score better than the generic-limit version here; the same scoring script can measure it.
+
+## Reproduce
+
+```bash
+python scripts/evaluate_reference.py              # scores from the packaged feature table
+python scripts/evaluate_reference.py --rebuild    # recompute features from the crops first
+```

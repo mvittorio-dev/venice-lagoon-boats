@@ -4,7 +4,7 @@ This repository rebuilds the method of
 
 > Kanan, A.H., Vittorio, M., & Giupponi, C. (2026). A Deep Learning Approach for Boat Detection in the Venice Lagoon. *Remote Sensing*, 18(3), 421. https://doi.org/10.3390/rs18030421
 
-from the published text. Every numeric value of the paper lives in [`config.py`](../src/lagoonboats/config.py), with the section it comes from. This page maps the paper's sections to the code, then lists every place where the text leaves a choice open, with the choice made here and the reason.
+from the published text (`method="paper"`), and adds an improved detector that is the default (see [paper-vs-repo.md](paper-vs-repo.md#the-improved-detector-default) and [accuracy.md](accuracy.md)). Every numeric value of the paper lives in [`config.py`](../src/lagoonboats/config.py), with the section it comes from. This page maps the paper's sections to the code, then lists every place where the text leaves a choice open, with the choice made here and the reason.
 
 ## Map
 
@@ -23,6 +23,8 @@ from the published text. Every numeric value of the paper lives in [`config.py`]
 | 3.7 | WRI (standing) and WTI (moving) maps, Ordinary Kriging, scaled 0-1 | `indices.py` |
 | 4 | Counts by season (Figure 5) and summer weekday/weekend (Figure 7) | `indices.counts_by_group` |
 | none | Sentinel-1 comparison | `s1.py`, `study.run_s1`, `study.compare` |
+| none | Improved detector (default): local-background candidates, features, recurrence, random forests | `improved.py`, `pipeline.detect_s2(method="improved")`, `study.run_s2`; scored in [accuracy.md](accuracy.md) |
+| none | Reference set and scoring | `data/reference/`, `scripts/evaluate_reference.py` |
 
 ## Choices the text leaves open
 
@@ -72,4 +74,4 @@ from the published text. Every numeric value of the paper lives in [`config.py`]
 
 ## What this repository cannot reproduce
 
-The manually annotated patches and masks, the trained U-Net weights, and the polygon used as land mask were not published with the paper. Without them, the threshold stage runs with generic limits, the U-Net is not trained, and counts differ from the paper's. Adding them (see the README) makes the full pipeline run as published.
+The manually annotated patches and masks, the trained U-Net weights, and the polygon used as land mask were not published with the paper. Without them, the threshold stage runs with generic limits, the U-Net is not trained, and counts differ from the paper's. Adding them (see the README) makes the full pipeline run as published, and `scripts/evaluate_reference.py` can then score it on the same reference set as the improved detector.

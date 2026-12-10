@@ -86,8 +86,12 @@ def smooth(I: np.ndarray, sigma: float) -> np.ndarray:
 
 
 def _window(I: np.ndarray, r: int, c: int, R: int) -> np.ndarray:
-    pad = np.pad(I, R, constant_values=np.nan)
-    return pad[r:r + 2 * R + 1, c:c + 2 * R + 1]
+    """(2R+1) x (2R+1) window centred on (r, c), NaN outside the image (only the window is padded)."""
+    win = np.full((2 * R + 1, 2 * R + 1), np.nan, dtype=float)
+    r0, r1 = max(r - R, 0), min(r + R + 1, I.shape[0])
+    c0, c1 = max(c - R, 0), min(c + R + 1, I.shape[1])
+    win[r0 - (r - R):r1 - (r - R), c0 - (c - R):c1 - (c - R)] = I[r0:r1, c0:c1]
+    return win
 
 
 def _otsu(v: np.ndarray) -> float:
@@ -210,13 +214,13 @@ def classify(I: np.ndarray, points: pd.DataFrame, p: WakeParams = WakeParams(),
     if stop_at_other_boats:
         boats = np.zeros(I.shape, bool)
         boats[points["row"].to_numpy(int), points["col"].to_numpy(int)] = True
-        boats = ndimage.binary_dilation(boats, iterations=1)
+        boats = ndimage.binary_dilation(boats, iterations=1).astype(float)
     rows = []
     for a, b in zip(points["row"], points["col"]):
         a, b = int(a), int(b)
         win_others = None
         if boats is not None:
-            win_others = np.pad(boats, R)[a:a + 2 * R + 1, b:b + 2 * R + 1].copy()
+            win_others = _window(boats, a, b, R) == 1      # outside the image: no boat
             win_others[R - 1:R + 2, R - 1:R + 2] = False       # this boat
         rows.append(classify_one(Is, a, b, p, others=win_others))
     out = pd.concat([points.reset_index(drop=True), pd.DataFrame(rows)], axis=1)

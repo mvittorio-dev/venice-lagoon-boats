@@ -1,6 +1,6 @@
 # Memory and compute
 
-Measured on a cloud machine with 8 GB of RAM and no GPU, for the whole lagoon (a 4,710 x 3,872 px grid at 10 m, 22 Sentinel-2 and 15 Sentinel-1 dates): `scripts/run_study.py` (threshold stage, wake classification, Sentinel-1 CFAR, eight kriging maps) took **about 28 minutes and peaked at 2.1 GB of RAM**. An earlier version that kept every date's masks as full boolean arrays peaked at 3.1 GB on a grid 2.6 times smaller; storing them as packed bits is what keeps memory flat as dates or area grow. The U-Net stage adds its own needs, below.
+Measured on a cloud machine with 8 GB of RAM and no GPU, for the whole lagoon (a 4,710 x 3,872 px grid at 10 m, 22 Sentinel-2 and 15 Sentinel-1 dates): `scripts/run_study.py` with the improved detector (two passes over the dates: recurrence maps, then candidates, features and classifiers; Sentinel-1 CFAR; eight kriging maps) took **about 22 minutes and peaked at 2.5 GB of RAM**. The paper's method (`--method paper`, threshold stage and wake classification) took about 28 minutes and peaked at 2.1 GB. The recurrence maps are kept as packed bits, one per date, so the second pass adds little memory. An earlier version that kept every date's masks as full boolean arrays peaked at 3.1 GB on a grid 2.6 times smaller; storing them as packed bits is what keeps memory flat as dates or area grow. The U-Net stage adds its own needs, below.
 
 ## Where the memory goes
 
@@ -29,5 +29,6 @@ Measured on a cloud machine with 8 GB of RAM and no GPU, for the whole lagoon (a
 
 - Download: 2-6 minutes per date for Sentinel-2 and Sentinel-1 together over the whole lagoon (about 5.8 GB for 22 dates), depending on the connection; dates can be downloaded in parallel into separate folders.
 - Threshold + wake classification: about 1 minute per date on one CPU core for the whole lagoon; the wake step loops over detections, so dates with thousands of candidates take longest.
+- Per-candidate features: each wake window is cut from the scene without padding the whole image (an earlier version padded the full 18-megapixel scene for every candidate and was many times slower).
 - Kriging: a few minutes for the eight maps with a 64-cell neighbourhood.
 - U-Net training: minutes per epoch on a GPU for a few hundred patches; much longer on CPU.
