@@ -6,10 +6,12 @@ license: MIT
 authors:
   - family-names: Kanan
     given-names: Akbar Hossain
+    email: kanan.sust@gmail.com
   - family-names: Vittorio
     given-names: Michele
   - family-names: Giupponi
     given-names: Carlo
+    email: cgiupponi@unive.it
 preferred-citation:
   type: article
   title: "A Deep Learning Approach for Boat Detection in the Venice Lagoon"

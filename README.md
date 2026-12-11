@@ -136,10 +136,18 @@ A full run over the lagoon for all 22 dates takes about 22 minutes and 2.6 GB of
 - Sentinel-2 and Sentinel-1 data: Copernicus, free and open; contains modified Copernicus Sentinel data (2023-2025). Sentinel-2 L2A served by Element 84 Earth Search; Sentinel-1 RTC by Microsoft Planetary Computer; both can also be obtained from the Copernicus Data Space Ecosystem.
 - Code: MIT (see `LICENSE`). Image crops in `data/samples/` and `data/reference/`: CC BY 4.0, derived from Copernicus Sentinel data. Labels and boat outlines in `data/reference/` and `data/annotations/`: CC BY 4.0.
 
+## Authors
+
+- Akbar Hossain Kanan (kanan.sust@gmail.com)
+- Michele Vittorio
+- Carlo Giupponi (cgiupponi@unive.it)
+
 ## Citation
 
 If you use this code, please cite the article (see `CITATION.cff`).
 
 ## Acknowledgements
 
-The research was supported by the Fondazione Eni Enrico Mattei (FEEM), Climate Change Adaptation Programme, Venice. The code was rebuilt from the published article with the help of AI tools.
+The research was supported by the Fondazione Eni Enrico Mattei (FEEM), Climate Change Adaptation Programme, Venice.
+
+**Use of AI.** The code and documentation of this repository were written with the assistance of Claude (Anthropic), an AI model, rebuilding the method from the published article. Claude also labelled the reference set that trains and scores the improved detector, as stated in [docs/accuracy.md](docs/accuracy.md); the second accuracy check uses the authors' own boat outlines as its reference instead.
