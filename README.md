@@ -9,7 +9,7 @@ The paper maps where small boats move and stop in the Venice lagoon from free Se
 This repository does three things:
 
 - **rebuilds the paper's method** in open Python code, step by step, with the paper's parameters (`--method paper`), as the reference;
-- adds an **improved detector**, the default, which finds boats against the local water instead of fixed colour limits and tells moving from standing boats with a classifier trained on a labelled reference set. On that set about 5 of 6 of its detections are boats, against 1 in 3 for the paper's rule without the paper's annotations and network, and it labels every boat where the paper's rule leaves a third unclassified ([docs/accuracy.md](docs/accuracy.md));
+- adds an **improved detector**, the default, which finds boats against the local water instead of fixed colour limits and tells moving from standing boats with a classifier trained on a labelled reference set. It finds 81% of the boats the authors outlined by hand, against 65% for the paper's rule without its network; on the reference set about 5 of 6 of its detections are boats, against 1 in 3, and it labels every boat where the paper's rule leaves a third unclassified ([docs/accuracy.md](docs/accuracy.md));
 - runs both on the 22 dates of the paper and adds what the paper discussed but did not process: **the same days seen by Sentinel-1 radar**.
 
 ![Venice and the Lido inlet on Sunday 28 July 2024: Sentinel-2 at 10:08 UTC with moving and standing boats, Sentinel-1 at 17:07 UTC with one bright target; the open sea beyond the Lido is dimmed](docs/figures/s1_vs_s2.png)
@@ -21,12 +21,13 @@ The study area is the lagoon, as in the paper: boats on the open sea beyond the 
 | | |
 |---|---|
 | `src/lagoonboats/` | download, water and cloud masks, the improved detector (`improved.py`), the paper's pipeline (RGB thresholding, U-Net, wake rule), WRI/WTI maps, Sentinel-1 CFAR |
-| `scripts/` | download the 22 dates (with or without a Copernicus account), run the whole study, score both methods on the reference set, train the U-Net, cut samples |
+| `scripts/` | download the 22 dates (with or without a Copernicus account), run the whole study, score both methods (against the authors' outlined boats and the reference set), train the U-Net, cut samples |
 | `data/samples/` | small Sentinel-2 and Sentinel-1 crops of the lagoon to try the code without downloading |
-| `data/reference/` | the reference set: four labelled 4 km crops, the labels and the scores |
+| `data/annotations/` | the authors' own outlines of 219 boats on three dates, and the scores of both methods against them |
+| `data/reference/` | the reference set: five labelled 4 km crops, the labels and the scores |
 | `src/lagoonboats/data/` | the 22 dates of Table 1, an approximate lagoon polygon, the training table of the improved detector |
 | `docs/paper-vs-repo.md` | **the paper and this code side by side**, step by step |
-| `docs/accuracy.md` | **how accurate each method is**, how the reference set was built, and its limits |
+| `docs/accuracy.md` | **how accurate each method is**, against the authors' outlined boats and a reference set, and the limits of both checks |
 | `docs/method.md` | every parameter, where it comes from, and the choices the text leaves open |
 | `docs/memory.md` | memory and time needed, and what to do on a small machine |
 | `examples/demo.py` | every step on synthetic scenes with known boats, offline, in seconds |
@@ -36,11 +37,12 @@ The study area is the lagoon, as in the paper: boats on the open sea beyond the 
 ```bash
 pip install -e ".[download,maps,dev]"     # add ".[unet]" for the U-Net (PyTorch)
 python examples/demo.py                   # synthetic scenes, no download
-pytest                                    # 31 tests, including the real sample crops and the demo
+pytest                                    # 32 tests, including the real sample crops and the demo
 
 python scripts/download_scenes.py --out data/scenes                    # 22 dates, ~5 GB, no account
 python scripts/run_study.py --scenes data/scenes --out results         # improved detector: detections, counts, maps
 python scripts/evaluate_reference.py                                   # accuracy of both methods on the reference set
+python scripts/evaluate_annotations.py --scenes data/scenes             # ... and against the authors' outlined boats
 ```
 
 The paper's pipeline, as published, runs with `--method paper`; with your own annotations (boat pixels marked on a few scenes) and a trained U-Net it runs in full:
@@ -55,7 +57,7 @@ python scripts/run_study.py --scenes data/scenes --method paper --limits limits.
 
 Common to both methods:
 
-1. **Images.** The 22 cloud-free Sentinel-2 Level-2A dates of the paper (2023-2025, 11 "summer" June-September and 11 "winter"; 6 summer weekdays and 5 summer weekends), blue, green, red and near-infrared at 10 m.
+1. **Images.** The 22 cloud-free Sentinel-2 Level-2A dates of the paper (2023-2025, 11 "summer" June-September and 11 "winter", the rest of the year; 6 summer weekdays and 5 summer weekends), blue, green, red and near-infrared at 10 m.
 2. **Water.** The lagoon (not the open sea), water by NDWI, without thick cloud and cloud shadow (boats are still searched for under haze).
 
 **Improved detector** (default, `improved.py`):
@@ -68,7 +70,7 @@ Common to both methods:
 **Paper's pipeline** (`--method paper`):
 
 3. **Candidates.** Pixels whose colour falls within the range of annotated boats and that are 15-20% brighter than their 3 x 3 and 5 x 5 neighbourhood.
-4. **U-Net** (ResNet-34 encoder) refines the candidates where boats are packed together or blend with moorings, shallows and urban edges.
+4. **U-Net** (ResNet-34 encoder) refines the candidates where boats are packed together or blend with moorings, shallows and urban edges, when a trained network is passed with `--model`.
 5. **Moving or standing.** Around each boat, 36 rays look for a wake that fades with distance in one clear direction. A wake of at least 3 pixels (30 m) means moving; a small, faint boat with no wake means standing; otherwise unclassified.
 
 Then, for both:
@@ -84,7 +86,7 @@ Rebuilding the method from the text also turned up a few places where the publis
 
 ## Results on the 22 dates
 
-Run with `scripts/run_study.py` over the whole lagoon with the improved detector (the default). They are not the paper's numbers: the paper used its own annotated network, which was not published.
+Run with `scripts/run_study.py` over the whole lagoon with the improved detector (the default). They are not the paper's numbers: the paper's counts come from its own trained network, which is not part of this repository.
 
 ![Detections per date: Sentinel-2 moving and standing boats, and Sentinel-1 bright targets](docs/figures/per_date.png)
 
@@ -99,7 +101,7 @@ Boats per image, averaged over each group of dates (all 22 dates; three are most
 
 Summer has about 2.3 times as many moving boats as winter and 2.4 times as many standing boats, and summer weekends have 1.6 times as many moving boats as weekdays, the directions the paper reports (about x2 moving and x4 standing in summer, more than x2 standing at weekends). The weekend contrast in standing boats is weaker here: one summer weekday, 2 June 2023, has the highest count of all, much of it on shallow water with the bottom showing, where standing counts are least certain ([docs/accuracy.md](docs/accuracy.md#shallow-water-with-the-bottom-showing)). The paper's method, run with generic limits and no U-Net (`--method paper`), gives the same directions with weaker contrasts and a third of the detections unclassified.
 
-**Sentinel-1 on the same days** (15 of the 22 dates have a pass) finds between 1 and 176 bright targets over the lagoon, against about 150 to 1,270 Sentinel-2 detections. Most small boats are invisible to the radar at 10 m, as the paper states; the bright targets are most likely larger or metal-hulled vessels (not checked one by one), and they change from pass to pass. Getting there needed three corrections that matter for anyone using Sentinel-1 in a lagoon: water taken from the radar image itself (marshes and mudflats exposed at the Sentinel-1 tide are bright), clutter statistics estimated per scene (lagoon water is far from the nominal 4.4 looks and has a heavy tail), and only targets well above that clutter counted.
+**Sentinel-1 on the same days** (15 of the 22 dates have a pass) finds between 1 and 176 bright targets over the lagoon, against about 140 to 1,270 Sentinel-2 detections. Most small boats are invisible to the radar at 10 m, as the paper states; the bright targets are most likely larger or metal-hulled vessels (not checked one by one), and they change from pass to pass. Getting there needed three corrections that matter for anyone using Sentinel-1 in a lagoon: water taken from the radar image itself (marshes and mudflats exposed at the Sentinel-1 tide are bright), clutter statistics estimated per scene (lagoon water measures 5.4-7.8 looks, not the nominal 4.4, and has a heavy tail), and only targets well above that clutter counted.
 
 ![Water Transportation Index and Water Recreation Index, summer and winter](docs/figures/indices.png)
 
@@ -132,7 +134,7 @@ A full run over the lagoon for all 22 dates takes about 22 minutes and 2.6 GB of
 ## Data and licences
 
 - Sentinel-2 and Sentinel-1 data: Copernicus, free and open; contains modified Copernicus Sentinel data (2023-2025). Sentinel-2 L2A served by Element 84 Earth Search; Sentinel-1 RTC by Microsoft Planetary Computer; both can also be obtained from the Copernicus Data Space Ecosystem.
-- Code: MIT (see `LICENSE`). Samples in `data/samples/`: CC BY 4.0, derived from Copernicus Sentinel data.
+- Code: MIT (see `LICENSE`). Image crops in `data/samples/` and `data/reference/`: CC BY 4.0, derived from Copernicus Sentinel data. Labels and boat outlines in `data/reference/` and `data/annotations/`: CC BY 4.0.
 
 ## Citation
 

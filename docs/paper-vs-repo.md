@@ -12,7 +12,7 @@ The repository rebuilds the paper's method from the published text and keeps its
 |---|---|---|---|
 | Images | 22 cloud-free Sentinel-2 L2A dates, 2023-2025 (Table 1) | The same 22 dates; weekday computed from each date | As published (3 weekday corrections, see below) |
 | Download | openEO API, Copernicus Data Space Ecosystem | `scripts/download_openeo.py` (same route, needs your login); `scripts/download_scenes.py` (same L2A product from public STAC archives, no login) | As published + added |
-| Study area | Physical boundary of the lagoon, open lagoon only, land masked with a polygon | Approximate lagoon polygon derived from Sentinel-2 (`data/lagoon_area.geojson`), replaceable with the official boundary | Interpreted (the polygon was not published) |
+| Study area | Physical boundary of the lagoon, open lagoon only, land masked with a polygon | Approximate lagoon polygon derived from Sentinel-2 (`src/lagoonboats/data/lagoon_area.geojson`), replaceable with the official boundary | Interpreted (the polygon was not published) |
 | Water | Land mask | NDWI water, 20 m away from every shore | Added |
 | Clouds | Cloud-free images selected | Thick cloud and cloud-shadow pixels (scene classification) removed from the water searched; haze kept, as boats are visible through it | Added |
 | Candidates | RGB thresholds at the 1st-99th percentile of annotated boat pixels, brighter than the 3x3 and 5x5 neighbourhood by 15-20%, connected components, brightest pixel per boat | `threshold.py`, same rule; limits learned from your annotations with `learn_limits` | As published (generic limits are used only when no annotations are given) |

@@ -63,10 +63,10 @@ F1 by area (improved with recurrence / paper rule):
 | Northern shallows | 0.55 | 0.09 | 23 / 177 |
 
 **What improved.**
-- **False alarms:** two-thirds of the paper rule's detections were shorelines, quays, structures, turbid or textured water; about 1 in 6 are now, and about 1 in 15 outside the shallows. The improvement comes from contrast against the local water and its local noise (instead of fixed colour limits), shape, distance to land and recurrence across dates.
+- **False alarms:** two-thirds of the paper rule's detections were shorelines, quays, structures, turbid or textured water; about 1 in 6 are now, and about 1 in 13 outside the shallows. The improvement comes from contrast against the local water and its local noise (instead of fixed colour limits), shape, distance to land and recurrence across dates.
 - **Labels:** every boat now gets a moving/standing label, and four in five agree with the reference. The paper rule leaves a third unclassified.
 
-**What improved less.** Moving vs standing agreement rises only from about three in four to four in five. At 10 m, a slow boat's short wake and a small boat with no wake are often indistinguishable, and the reference labels share that uncertainty. The band-to-band shift helps for fast boats: B04 is recorded 1.005 s after B02 (Heiselberg 2019), so a boat at 18 km/h moves only half a pixel between them. It cannot see slow ones.
+**What improved less.** Moving vs standing agreement rises only from about three in four to four in five. At 10 m, a slow boat's short wake and a small boat with no wake are often indistinguishable, and the reference labels share that uncertainty. The band-to-band shift helps for fast boats: B04 is recorded 1.005 s after B02 (Heiselberg, *Sensors* 19(13), 2873, 2019, https://doi.org/10.3390/s19132873), so a boat at 18 km/h moves only half a pixel between them. It cannot see slow ones.
 
 ## Shallow water with the bottom showing
 

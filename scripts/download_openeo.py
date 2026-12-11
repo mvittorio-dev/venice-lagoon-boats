@@ -22,12 +22,15 @@ EXTENT = dict(west=LAGOON_BBOX[0], south=LAGOON_BBOX[1], east=LAGOON_BBOX[2], no
 
 
 def main():
-    import openeo
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default="data/scenes_openeo")
     ap.add_argument("--dates", nargs="*")
     ap.add_argument("--no-s1", action="store_true")
     a = ap.parse_args()
+    try:
+        import openeo
+    except ImportError:
+        raise SystemExit('openeo is not installed: pip install -e ".[openeo]"')
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     con = openeo.connect("openeo.dataspace.copernicus.eu").authenticate_oidc()
