@@ -82,7 +82,7 @@ Then, for both:
 
 `--method paper` follows the paper, with its parameters. Where the text can be read in two ways, both readings are available and the choice is explained; what is new (the improved detector, cloud masking, the lagoon polygon, the Sentinel-1 comparison, the reference set, tests) is marked as added. The full table is in **[docs/paper-vs-repo.md](docs/paper-vs-repo.md)**.
 
-Rebuilding the method from the text also turned up a few places where the published text and the data disagree: the coordinates of the study area in Section 2 cover only the southern lagoon (a typo: the authors' images cover the whole lagoon), three weekdays in Table 1 are off by one to two days, several listed dates are partly cloudy or hazy over the lagoon, and the "10:05 a.m." overpass is in UTC. They are listed in [docs/paper-vs-repo.md](docs/paper-vs-repo.md#where-the-published-text-and-the-data-disagree); none changes the method.
+Rebuilding the method from the text also turned up a few places where the published text and the data were not fully aligned: the coordinates of the study area in Section 2 cover only the southern lagoon (the authors' images cover the whole lagoon), three weekdays in Table 1 are off by one to two days, some listed dates are partly cloudy or hazy over the lagoon, and the "10:05 a.m." overpass is in UTC. They are listed in [docs/paper-vs-repo.md](docs/paper-vs-repo.md#where-the-published-text-and-the-data-disagree); none changes the method.
 
 ## Results on the 22 dates
 
@@ -111,7 +111,7 @@ The index maps are scaled 0-1 within each map, as in the paper, so they show whe
 ## Limits
 
 - **Resolution.** At 10 m a boat under 10 m long is a fraction of a pixel. Large boats are found reliably; small ones are missed more often (Section 3.6 of the paper).
-- **Accuracy is measured two ways**, both small: against 198 boats the authors outlined on three dates (the improved detector finds 81%, the paper's rule without its network 65%), and against a reference set of 185 boats in five areas labelled by eye (by Claude) and by recurrence across dates. See [docs/accuracy.md](docs/accuracy.md).
+- **Accuracy is measured two ways**, both small: against 198 boats the authors outlined on three dates (the improved detector finds 81%, the paper's rule without its network 65%), and against a reference set of 185 boats in five areas labelled by eye and by recurrence across dates. See [docs/accuracy.md](docs/accuracy.md).
 - **Shallow water with the bottom showing** (the northern lagoon in late spring and summer) still produces false standing boats; treat those counts with caution.
 - **Moving vs standing** agrees with the reference for about four boats in five: at 10 m a slow boat's short wake and a small boat with no wake look alike.
 - **The paper's U-Net.** Retrained on the authors' outlines from three dates it does not generalise to a new date (too few annotated boats; [docs/accuracy.md](docs/accuracy.md#against-the-authors-annotations)), so `--method paper` runs its threshold stage and wake rule, and a network trained on more annotations can be passed with `--model` (see below).
@@ -150,4 +150,4 @@ If you use this code, please cite the article (see `CITATION.cff`).
 
 The research was supported by the Fondazione Eni Enrico Mattei (FEEM), Climate Change Adaptation Programme, Venice.
 
-**Use of AI.** The code and documentation of this repository were written with the assistance of Claude (Anthropic), an AI model, rebuilding the method from the published article. Claude also labelled the reference set that trains and scores the improved detector, as stated in [docs/accuracy.md](docs/accuracy.md); the second accuracy check uses the authors' own boat outlines as its reference instead.
+**Use of AI.** The code of this repository were written with the assistance of Claude (Anthropic), an AI model, rebuilding the method from the published article. Claude also helped labelling the reference set that trains and scores the improved detector, as stated in [docs/accuracy.md](docs/accuracy.md); the second accuracy check uses the authors' own boat outlines as its reference instead.
