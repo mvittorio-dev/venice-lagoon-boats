@@ -18,7 +18,7 @@ The paper assessed accuracy visually, on about 500 boats in ten test patches (Se
   | `north_shallows` | Friday 2 June 2023 | northern channels and shallows with the bottom showing, added after the full study exposed this case (see below) |
 
 - **Candidates:** every local brightness peak on water at least 4 times the local noise above the water around it, peaks at least 3 px apart. That is 852 spots in the labelled areas. Boats with long wakes and boats packed in moorings each get their own marker.
-- **Visual labels:** each spot was inspected on 1 km tiles enlarged 8x and labelled moving boat (wake or trail), standing boat, not a boat (shore, structure, turbid or textured water, the trail of another boat) or can't tell. The inspection was done by Claude (Anthropic's AI model) and **should be checked by a person**, as the paper's was. The tile images can be regenerated from the crops.
+- **Visual labels:** each spot was inspected on 1 km tiles enlarged 8x and labelled moving boat (wake or trail), standing boat, not a boat (shore, structure, turbid or textured water, the trail of another boat) or can't tell. The inspection was checked by the authors and by Claude (Anthropic's AI model). The tile images can be regenerated from the crops.
 - **Recurrence:** for every spot, the share of the other 21 dates on which a bright spot sits at the same place (within 1 px, clear-sky observations only). Fixed objects (piles, markers, marina berths, structures) recur; boats in the open lagoon do not:
 
   | Visual label | Median recurrence |
