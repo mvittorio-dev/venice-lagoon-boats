@@ -138,6 +138,10 @@ A full run over the lagoon for all 22 dates takes about 22 minutes and 2.6 GB of
 - Sentinel-2 and Sentinel-1 data: Copernicus, free and open; contains modified Copernicus Sentinel data (2023-2025). Sentinel-2 L2A served by Element 84 Earth Search; Sentinel-1 RTC by Microsoft Planetary Computer; both can also be obtained from the Copernicus Data Space Ecosystem.
 - Code: MIT (see `LICENSE`). Image crops in `data/samples/` and `data/reference/`: CC BY 4.0, derived from Copernicus Sentinel data. Labels and boat outlines in `data/reference/` and `data/annotations/`: CC BY 4.0.
 
+## Related
+
+For small-object detection in Sentinel-1 and Sentinel-2 anywhere, not only in the lagoon, with ship detection on radar, per-object features and matching against AIS, see [s1s2-small-objects](https://github.com/mvittorio-dev/s1s2-small-objects).
+
 ## Authors
 
 - Akbar Hossain Kanan (kanan.sust@gmail.com)
