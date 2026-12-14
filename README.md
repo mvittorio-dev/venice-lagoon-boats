@@ -4,6 +4,8 @@ Code and samples for
 
 > Kanan, A.H., Vittorio, M., & Giupponi, C. (2026). **A Deep Learning Approach for Boat Detection in the Venice Lagoon.** *Remote Sensing*, 18(3), 421. https://doi.org/10.3390/rs18030421 (open access)
 
+**Contact for the algorithm and this code:** Michele Vittorio (see [Contact](#contact)).
+
 The paper maps where small boats move and stop in the Venice lagoon from free Sentinel-2 images, and turns them into two indices: the **Water Transportation Index** (WTI, moving boats along the canals) and the **Water Recreation Index** (WRI, standing boats where people stop to fish, swim and sunbathe). Comparing summer with winter, and summer weekends with weekdays, shows where the lagoon is used for recreation and which routes carry the most traffic.
 
 This repository does three things:
@@ -139,8 +141,12 @@ A full run over the lagoon for all 22 dates takes about 22 minutes and 2.6 GB of
 ## Authors
 
 - Akbar Hossain Kanan (kanan.sust@gmail.com)
-- Michele Vittorio
+- Michele Vittorio, **contact person for the algorithm and this repository**
 - Carlo Giupponi (cgiupponi@unive.it)
+
+## Contact
+
+Michele Vittorio is the contact person for the algorithm and the code in this repository, both the paper's method as rebuilt here and the improved detector. For questions, bug reports or suggestions about them, please [open an issue](https://github.com/mvittorio-dev/venice-lagoon-boats/issues). For questions about the published article, contact its corresponding author, Akbar Hossain Kanan.
 
 ## Citation
 
@@ -150,4 +156,4 @@ If you use this code, please cite the article (see `CITATION.cff`).
 
 The research was supported by the Fondazione Eni Enrico Mattei (FEEM), Climate Change Adaptation Programme, Venice.
 
-**Use of AI.** The code of this repository were written with the assistance of Claude (Anthropic), an AI model, rebuilding the method from the published article. Claude also helped labelling the reference set that trains and scores the improved detector, as stated in [docs/accuracy.md](docs/accuracy.md); the second accuracy check uses the authors' own boat outlines as its reference instead.
+**Use of AI.** The code of this repository was written with the assistance of Claude (Anthropic), an AI model, rebuilding the method from the published article. Claude also helped label the reference set that trains and scores the improved detector, as stated in [docs/accuracy.md](docs/accuracy.md); the second accuracy check uses the authors' own boat outlines as its reference instead.

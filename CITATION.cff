@@ -12,6 +12,9 @@ authors:
   - family-names: Giupponi
     given-names: Carlo
     email: cgiupponi@unive.it
+contact:
+  - family-names: Vittorio
+    given-names: Michele
 preferred-citation:
   type: article
   title: "A Deep Learning Approach for Boat Detection in the Venice Lagoon"
