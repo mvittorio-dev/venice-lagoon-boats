@@ -146,7 +146,7 @@ A full run over the lagoon for all 22 dates takes about 22 minutes and 2.6 GB of
 
 ## Contact
 
-Michele Vittorio is the contact person for the algorithm and the code in this repository, both the paper's method as rebuilt here and the improved detector. For questions, bug reports or suggestions about them, please [open an issue](https://github.com/mvittorio-dev/venice-lagoon-boats/issues). For questions about the published article, contact its corresponding author, Akbar Hossain Kanan.
+Michele Vittorio is the contact person for the algorithm and the code in this repository, both the paper's method as rebuilt here and the improved detector. For questions, bug reports or suggestions about them, please [open an issue](https://github.com/mvittorio-dev/venice-lagoon-boats/issues). For questions about the published article, contact its corresponding author, Akbar Hossain Kanan (kanan.sust@gmail.com).
 
 ## Citation
 
