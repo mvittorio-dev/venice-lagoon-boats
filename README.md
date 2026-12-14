@@ -84,7 +84,7 @@ Then, for both:
 
 `--method paper` follows the paper, with its parameters. Where the text can be read in two ways, both readings are available and the choice is explained; what is new (the improved detector, cloud masking, the lagoon polygon, the Sentinel-1 comparison, the reference set, tests) is marked as added. The full table is in **[docs/paper-vs-repo.md](docs/paper-vs-repo.md)**.
 
-Rebuilding the method from the text also turned up a few places where the published text and the data were not fully aligned: the coordinates of the study area in Section 2 cover only the southern lagoon (the authors' images cover the whole lagoon), three weekdays in Table 1 are off by one to two days, some listed dates are partly cloudy or hazy over the lagoon, and the "10:05 a.m." overpass is in UTC. They are listed in [docs/paper-vs-repo.md](docs/paper-vs-repo.md#where-the-published-text-and-the-data-disagree); none changes the method.
+Rebuilding the method from the text also turned up a few places where the published text and the data were not fully aligned: the coordinates of the study area in Section 2 cover only the southern lagoon (the authors' images cover the whole lagoon), three weekdays in Table 1 are off by one to two days, some listed dates are partly cloudy or hazy over the lagoon, and the "10:05 a.m." overpass is in UTC. They are listed in [docs/paper-vs-repo.md](docs/paper-vs-repo.md#differences); none changes the method.
 
 ## Results on the 22 dates
 

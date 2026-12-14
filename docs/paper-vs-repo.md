@@ -5,7 +5,7 @@
 The repository rebuilds the paper's method from the published text and keeps its parameters: `--method paper` in `scripts/run_study.py`, `method="paper"` in `pipeline.detect_s2`. It is the reference. The default detector is an improved method, summarised after the table and scored against the paper's in [accuracy.md](accuracy.md). Each step of the paper's method below is marked:
 
 - **As published**: the same step with the same values.
-- **Interpreted**: the text allows more than one reading; the reading used here and the reason are in [method.md](method.md#choices-the-text-leaves-open), and the other reading is one parameter away.
+- **Interpreted**: the text allows more than one reading; the reading used here and the reason are in [method.md](method.md#clarifications), and the other reading is one parameter away.
 - **Added**: not in the paper; added for reproducibility or for the Sentinel-1 comparison, and switchable or separate from the paper's steps.
 
 | Step | Paper | Repository | Status |
@@ -48,7 +48,7 @@ Added after publication, so that users get the most accurate version of the soft
 | Step | Paper | Improved detector | Why |
 |---|---|---|---|
 | Candidates | Fixed RGB limits learned from annotated boats, 15-20% brighter than the neighbourhood | Peaks at least 4 robust standard deviations above the local water background, the noise measured locally (about 350 m) | Works without annotations; follows the turbidity of the water instead of one colour range |
-| Boat or not | U-Net segmentation | Random forest on contrast, size, shape, distance to land, water texture, wake measures and recurrence across dates | Shores, quays, structures and textured water were part of the paper rule's detections that requires its trained network |
+| Boat or not | U-Net segmentation | Random forest on contrast, size, shape, distance to land, water texture, wake measures and recurrence across dates | Shores, quays, structures and textured water were part of the paper rule's detections that require its trained network |
 | Fixed objects | Not addressed (the land polygon removes land) | Recurrence: share of the other dates with a bright spot at the same place | Piles, markers and berths recur on most dates; boats in the open lagoon rarely do |
 | Moving or standing | Wake rule; several boats stay unclassified | Random forest on the paper's wake measures plus the shift of the boat between bands (B02 to B04: 1.005 s) | Every boat gets a label; agreement with the reference 0.81 vs 0.74 |
 | Accuracy on the reference set | F1 0.49 (generic limits, no U-Net) | F1 0.86 | [accuracy.md](accuracy.md) |

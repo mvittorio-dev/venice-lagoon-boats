@@ -28,15 +28,15 @@ from the published text (`method="paper"`), and adds an improved detector that i
 
 ## Clarifications
 
-1. **Intensity units in the wake analysis (3.5). Section 3.5.4 describes the thresholds as fractions of brightness ("3% brighter", "about 12% brighter", "4.5% brighter"), which reads as reflectance. On 28 July 2024 (a summer Sunday), the 1,789 candidates over the lagoon split as follows:
+1. **Intensity units in the wake analysis (3.5).** Section 3.5.4 describes the thresholds as fractions of brightness ("3% brighter", "about 12% brighter", "4.5% brighter"), which reads as reflectance. On 28 July 2024 (a summer Sunday), the 1,789 candidates over the lagoon split as follows:
 
    | Units | Moving | Standing | Unclassified |
    |---|---|---|---|
    | reflectance | 458 | 508 | 823 |
 
-  **Default: reflectance** (`WakeParams.intensity_units`). The authors' input files are reflectance x 10,000, and the authors' processing scripts convert them to reflectance (DN / 10,000, clipped to 0-1). 
+   **Default: reflectance** (`WakeParams.intensity_units`). The authors' input files are reflectance x 10,000, and the authors' processing scripts convert them to reflectance (DN / 10,000, clipped to 0-1). 
   
-2. **Long-wake rule (3.5.4).** A boat is moving if a confirmed wake is at least 3 px long, "or L* >= 6 px regardless of secondary conditions" **Default: 6 px** (`long_wake_px`), the value in the rule.
+2. **Long-wake rule (3.5.4).** A boat is moving if a confirmed wake is at least 3 px long, "or L* >= 6 px regardless of secondary conditions". **Default: 6 px** (`long_wake_px`), the value in the rule.
 
 3. **Two excess thresholds.** Each run's mean excess must exceed 0.040 (3.5.3), and the classification rule asks E* >= 0.035 (3.5.4). Both are applied where the text puts them (`run_min_excess`, `moving_min_excess`).
 
@@ -48,7 +48,7 @@ from the published text (`method="paper"`), and adds an improved detector that i
 
 7. **Opening of tiny cores.** A 1-px opening removes cores of one or two pixels, which are common for small boats at 10 m. If the opening removes the whole core, the unopened core is used.
 
-8. **Gaussian sigma of  0.8.** The paper uses 0.8 "in more noisy areas"; 0.6 is the default, and `classify(..., smooth_sigma=0.8)` applies the other value.
+8. **Gaussian sigma of 0.8.** The paper uses 0.8 "in more noisy areas"; 0.6 is the default, and `classify(..., smooth_sigma=0.8)` applies the other value.
 
 9. **Combining thresholding and U-Net.** Described as "thresholding for initial candidates + U-Net for refinement". `pipeline.detect_s2(mode=...)` offers `"threshold"`, `"unet"` and `"refine"` (threshold candidates the U-Net confirms, plus U-Net detections).
 
