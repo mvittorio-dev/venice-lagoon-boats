@@ -53,9 +53,9 @@ Added after publication, so that users get the most accurate version of the soft
 | Moving or standing | Wake rule; a third of the boats stay unclassified | Random forest on the paper's wake measures plus the shift of the boat between bands (B02 to B04: 1.005 s) | Every boat gets a label; agreement with the reference 0.81 vs 0.74 |
 | Accuracy on the reference set | F1 0.49 (generic limits, no U-Net) | F1 0.86 | [accuracy.md](accuracy.md) |
 
-## Where the published text and the data disagree
+## Differences
 
-These were found while rebuilding the method. None changes the method; several matter for anyone repeating the study.
+These were found while rebuilding the method. None changes the method.
 
 1. **Coordinates of the study area.** Section 2 gives 45.10-45.35 N, 12.10-12.40 E. That box contains only the southern lagoon (Chioggia, Pellestrina, the Brenta mouth); Venice (45.44 N), Murano, Burano and the airport, shown in Figure 1 and discussed in the results, lie north of it. The image used for 9 July 2023 covers 12.09-12.68 E, 45.15-45.61 N, the whole lagoon, so the analysis covered the whole lagoon. The repository uses 12.13-12.60 E, 45.17-45.58 N, inside that extent.
 2. **Weekdays in Table 1.** 28 January 2024 was a Sunday (listed as Tuesday), 30 January 2024 a Tuesday (listed as Thursday), 4 May 2024 a Saturday (listed as Sunday). All are "winter" images, which are not split by weekday, so Figures 5 and 7 are not affected.
